@@ -1,0 +1,3171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>StarDivide — Confederation Cruiser 3D Preview</title>
+  <meta name="description" content="Interactive 3D preview of the StarDivide Confederation Cruiser (v2.10 weathered brushed titanium, articulated turrets, flush sliding VLS bays, panoramic bridge)." />
+  <meta name="theme-color" content="#060911" />
+  <meta property="og:title" content="StarDivide — Confederation Cruiser 3D Preview" />
+  <meta property="og:description" content="Orbit, zoom, fire turrets, open flush VLS missile bays, and inspect the 700 m Confederation Cruiser in real-time 3D (WebGL2 / WebGL1 / Canvas2D)." />
+    <style>
+    :root {
+      --background: #060911;
+      --card: #0c1220;
+      --foreground: #e2e8f0;
+      --muted-foreground: #94a3b8;
+      --border: #1e293b;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #162033;
+      --secondary-foreground: #e2e8f0;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh;
+      overflow: hidden; overscroll-behavior: none;
+      -webkit-user-select: none; user-select: none;
+      background: var(--background); color: var(--foreground);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; border: 0; background: transparent; }
+    button:hover { filter: brightness(1.08); }
+    textarea { user-select: text; -webkit-user-select: text; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; -webkit-touch-callout: none; }
+    canvas:active { cursor: grabbing; }
+    canvas.markup-cursor { cursor: crosshair !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Self-contained utility classes (zero external CDN dependency) */
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .hidden { display: none; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-nowrap { flex-wrap: nowrap; }
+    .flex-1 { flex: 1 1 0%; }
+    .shrink-0 { flex-shrink: 0; }
+    .items-center { align-items: center; }
+    .justify-center { justify-content: center; }
+    .justify-between { justify-content: space-between; }
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+    .top-3 { top: 0.75rem; }
+    .bottom-2 { bottom: 0.5rem; }
+    .left-2 { left: 0.5rem; }
+    .left-1\/2 { left: 50%; }
+    .-translate-x-1\/2 { transform: translateX(-50%); }
+    .z-20 { z-index: 20; }
+
+    .w-full { width: 100%; }
+    .w-screen { width: 100vw; }
+    .w-5 { width: 1.25rem; }
+    .w-16 { width: 4rem; }
+    .w-20 { width: 5rem; }
+    .w-72 { width: 18rem; }
+    .h-5 { height: 1.25rem; }
+    .h-\[100dvh\] { height: 100dvh; }
+    .min-h-0 { min-height: 0; }
+    .min-w-0 { min-width: 0; }
+    .max-w-full { max-width: 100%; }
+    .max-w-\[85vw\] { max-width: 85vw; }
+    .max-w-\[140px\] { max-width: 140px; }
+    .max-w-\[calc\(100\%-1rem\)\] { max-width: calc(100% - 1rem); }
+    .max-h-\[42dvh\] { max-height: 42dvh; }
+
+    .overflow-hidden { overflow: hidden; }
+    .overflow-x-auto { overflow-x: auto; }
+    .overflow-y-auto { overflow-y: auto; }
+
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-x-4 { column-gap: 1rem; }
+    .gap-y-2 { row-gap: 0.5rem; }
+    .space-y-1\.5 > * + * { margin-top: 0.375rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+
+    .p-1\.5 { padding: 0.375rem; }
+    .p-2 { padding: 0.5rem; }
+    .p-2\.5 { padding: 0.625rem; }
+    .p-3 { padding: 0.75rem; }
+    .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .pb-0\.5 { padding-bottom: 0.125rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+
+    .rounded { border-radius: 0.25rem; }
+    .rounded-full { border-radius: 9999px; }
+    .border { border: 1px solid var(--border); }
+    .border-b { border-bottom: 1px solid var(--border); }
+    .border-t { border-top: 1px solid var(--border); }
+    .border-l { border-left: 1px solid var(--border); }
+    .border-dashed { border-style: dashed; }
+    .border-\[var\(--border\)\] { border-color: var(--border); }
+    .border-amber-400 { border-color: #fbbf24; }
+    .border-slate-700\/80 { border-color: rgba(51, 65, 85, 0.8); }
+
+    .bg-\[var\(--background\)\] { background-color: var(--background); }
+    .bg-\[var\(--background\)\]\/60 { background-color: rgba(6, 9, 17, 0.6); }
+    .bg-\[var\(--card\)\] { background-color: var(--card); }
+    .bg-\[var\(--primary\)\] { background-color: var(--primary); }
+    .bg-\[var\(--secondary\)\] { background-color: var(--secondary); }
+    .bg-red-600 { background-color: #dc2626; }
+    .bg-red-600\/95 { background-color: rgba(220, 38, 38, 0.95); }
+    .bg-amber-500 { background-color: #f59e0b; }
+    .bg-sky-500 { background-color: #0ea5e9; }
+    .bg-slate-950\/85 { background-color: rgba(2, 6, 23, 0.85); }
+
+    .text-\[var\(--foreground\)\] { color: var(--foreground); }
+    .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+    .text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
+    .text-\[var\(--secondary-foreground\)\] { color: var(--secondary-foreground); }
+    .text-white { color: #ffffff; }
+    .text-black { color: #000000; }
+    .text-slate-950 { color: #020617; }
+    .text-slate-200 { color: #e2e8f0; }
+
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-\[10px\] { font-size: 10px; line-height: 14px; }
+    .text-\[11px\] { font-size: 11px; line-height: 15px; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .tracking-wide { letter-spacing: 0.025em; }
+    .leading-relaxed { line-height: 1.625; }
+    .whitespace-nowrap { white-space: nowrap; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .text-left { text-align: left; }
+    .antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    .shadow-sm { box-shadow: 0 1px 2px rgba(0,0,0,0.35); }
+    .shadow-lg { box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+    .pointer-events-none { pointer-events: none; }
+    .cursor-pointer { cursor: pointer; }
+    .transition { transition: background-color 150ms ease, opacity 150ms ease; }
+    .focus\:outline-none:focus { outline: none; border-color: var(--primary); }
+    .hover\:underline:hover { text-decoration: underline; }
+    .hover\:text-red-400:hover { color: #f87171; }
+    .hover\:bg-red-500:hover { background-color: #ef4444; }
+    .hover\:bg-sky-400:hover { background-color: #38bdf8; }
+    .hover\:opacity-90:hover { opacity: 0.9; }
+    .accent-\[var\(--primary\)\] { accent-color: var(--primary); }
+
+    header { padding-top: max(0.375rem, env(safe-area-inset-top)); }
+    footer { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+
+    @media (min-width: 768px) {
+      .md\:flex { display: flex; }
+      .md\:hidden { display: none; }
+      .md\:flex-wrap { flex-wrap: wrap; }
+      .md\:w-auto { width: auto; }
+      .md\:justify-start { justify-content: flex-start; }
+      .md\:gap-2 { gap: 0.5rem; }
+      .md\:gap-3 { gap: 0.75rem; }
+      .md\:px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+      .md\:px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+      .md\:py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+      .md\:py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+      .md\:bottom-3 { bottom: 0.75rem; }
+      .md\:left-3 { left: 0.75rem; }
+      .md\:text-xs { font-size: 0.75rem; line-height: 1rem; }
+    }
+    .pin-dot {
+      position: absolute; transform: translate(-50%, -50%);
+      width: 24px; height: 24px; border-radius: 9999px;
+      background: #ef4444; color: #fff; font-size: 11px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.65);
+      pointer-events: auto; cursor: pointer; user-select: none;
+    }
+    .pin-dot.selected { background: #f59e0b; transform: translate(-50%, -50%) scale(1.18); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-[100dvh] w-screen overflow-hidden">
+  <!-- Top Bar -->
+  <header class="shrink-0 flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 md:px-3 md:py-2 bg-[var(--card)] border-b border-[var(--border)] text-xs">
+    <div class="flex items-center gap-1.5 md:gap-2 min-w-0 w-full md:w-auto justify-between md:justify-start">
+      <div class="flex items-center gap-1.5 md:gap-2 min-w-0">
+        <span class="font-semibold tracking-wide text-[var(--foreground)] truncate">CONFEDERATION CRUISER</span>
+        <button id="btnMarkupMode" class="shrink-0 px-2 py-1 md:px-2.5 rounded bg-red-600 text-white font-semibold hover:bg-red-500 transition whitespace-nowrap">
+          + Markup: OFF
+        </button>
+        <button id="btnTogglePanel" class="shrink-0 px-2 py-1 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 whitespace-nowrap">
+          Pins (<span id="pinCount">0</span>)
+        </button>
+      </div>
+      <button id="btnToggleControls" class="md:hidden shrink-0 px-2 py-1 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 whitespace-nowrap">
+        Controls
+      </button>
+    </div>
+    <div class="flex flex-nowrap md:flex-wrap items-center gap-1 overflow-x-auto max-w-full pb-0.5 no-scrollbar" id="camButtons">
+      <button data-cam="hero" class="shrink-0 whitespace-nowrap px-2 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">3/4 Hero</button>
+      <button data-cam="ref" class="shrink-0 whitespace-nowrap px-2 py-1 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Ref Angle</button>
+      <button data-cam="bridge" class="shrink-0 whitespace-nowrap px-2 py-1 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Bridge</button>
+      <button data-cam="windows" class="shrink-0 whitespace-nowrap px-2 py-1 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Windows</button>
+      <button data-cam="nacelles" class="shrink-0 whitespace-nowrap px-2 py-1 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Nacelle Tips</button>
+      <button data-cam="turret" class="shrink-0 whitespace-nowrap px-2 py-1 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Turret</button>
+      <button data-cam="bay" class="shrink-0 whitespace-nowrap px-2 py-1 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">VLS Bay</button>
+      <button data-cam="sensor" class="shrink-0 whitespace-nowrap px-2 py-1 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Sensor</button>
+      <button data-cam="stern" class="shrink-0 whitespace-nowrap px-2 py-1 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Engines</button>
+      <button data-cam="top" class="shrink-0 whitespace-nowrap px-2 py-1 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Top</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace: 3D Viewport + Collapsible Markup Sidebar -->
+  <div class="flex flex-1 min-h-0 w-full relative overflow-hidden">
+    <main class="relative flex-1 min-h-0 min-w-0">
+      <canvas id="glCanvas"></canvas>
+      <div id="pinLayer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+      <div id="markupBanner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full bg-red-600/95 text-white text-xs font-medium shadow-lg pointer-events-none whitespace-nowrap">
+        Tap directly on the cruiser to drop a pin (drag orbits, pinch zooms)
+      </div>
+      <div id="statusBadge" class="absolute bottom-2 left-2 md:bottom-3 md:left-3 px-2 py-1 md:px-2.5 md:py-1.5 rounded bg-slate-950/85 border border-slate-700/80 text-[10px] md:text-xs font-mono text-slate-200 pointer-events-none max-w-[calc(100%-1rem)] truncate">
+        Building Integrated 3D Cruiser...
+      </div>
+    </main>
+
+    <!-- Markup Notes Sidebar (collapsed by default for max 3D viewport!) -->
+    <aside id="markupPanel" class="hidden w-72 max-w-[85vw] shrink-0 flex flex-col bg-[var(--card)] border-l border-[var(--border)] text-xs z-20">
+      <div class="p-3 border-b border-[var(--border)]">
+        <div class="font-semibold text-[var(--foreground)]">3D Markup Notes</div>
+        <div class="text-[var(--muted-foreground)] mt-0.5">Turn on Markup Mode & tap the ship</div>
+      </div>
+      <div id="pinList" class="flex-1 overflow-y-auto p-2.5 space-y-2">
+        <div class="text-[var(--muted-foreground)] p-2 rounded border border-dashed border-[var(--border)] leading-relaxed">
+          No pins yet. Click <strong>+ Markup</strong> above, then tap anywhere on the hull, ring, turrets, or flush missile bays.
+        </div>
+      </div>
+      <div class="p-2.5 border-t border-[var(--border)] space-y-1.5">
+        <button id="btnCopyMarkup" class="w-full py-1.5 px-2.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">
+          Copy Markup List for Chat
+        </button>
+        <button id="btnClearPins" class="w-full py-1 px-2 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90">
+          Clear All
+        </button>
+        <textarea id="copyFallback" readonly rows="3" class="hidden w-full p-1.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] font-mono text-[11px]"></textarea>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Bottom Articulation Toolbar (collapsed by default on mobile for max 3D canvas!) -->
+  <footer id="controlsFooter" class="hidden md:flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2 bg-[var(--card)] border-t border-[var(--border)] text-xs max-h-[42dvh] overflow-y-auto">
+    <div class="flex flex-wrap items-center gap-2 md:gap-3">
+      <button id="btnLaunchSalvo" class="px-2.5 py-1 rounded bg-sky-500 text-slate-950 font-semibold hover:bg-sky-400 shadow-sm">
+        Launch Salvo (Bay 1)
+      </button>
+      <button id="btnBays" class="px-2.5 py-1 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-medium hover:opacity-90">
+        Slide Open Missile Bays
+      </button>
+      <button id="btnFire" class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90">
+        Fire Energy Turrets
+      </button>
+      <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+        Yaw <input id="slYaw" type="range" min="-140" max="140" value="0" class="w-20 accent-[var(--primary)]" />
+      </label>
+      <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+        Pitch <input id="slPitch" type="range" min="-4" max="32" value="10" class="w-16 accent-[var(--primary)]" />
+      </label>
+      <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+        Throttle <input id="slThrottle" type="range" min="0" max="200" value="110" class="w-16 accent-[var(--primary)]" />
+      </label>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5 md:gap-3">
+      <label class="flex items-center gap-1.5 text-[var(--muted-foreground)] cursor-pointer">
+        <input id="chkLowAmbient" type="checkbox" class="accent-[var(--primary)]" /> Low Ambient
+      </label>
+      <label class="flex items-center gap-1.5 text-[var(--muted-foreground)] cursor-pointer">
+        <input id="chkEmergency" type="checkbox" class="accent-[var(--primary)]" /> Emergency Alert
+      </label>
+      <label class="flex items-center gap-1.5 text-[var(--muted-foreground)] cursor-pointer">
+        <input id="chkTrack" type="checkbox" checked class="accent-[var(--primary)]" /> Auto-Track
+      </label>
+      <label class="flex items-center gap-1.5 text-[var(--muted-foreground)] cursor-pointer">
+        <input id="chkActiveScan" type="checkbox" class="accent-[var(--primary)]" /> Active Scan
+      </label>
+      <label class="flex items-center gap-1.5 text-[var(--muted-foreground)] cursor-pointer">
+        <input id="chkOrbit" type="checkbox" class="accent-[var(--primary)]" /> Auto-Orbit
+      </label>
+      <label class="flex items-center gap-1.5 text-[var(--muted-foreground)] cursor-pointer">
+        <input id="chkWire" type="checkbox" class="accent-[var(--primary)]" /> Wireframe
+      </label>
+    </div>
+  </footer>
+
+<script>
+(() => {
+  let canvas = document.getElementById('glCanvas');
+  const statusBadge = document.getElementById('statusBadge');
+  const pinLayer = document.getElementById('pinLayer');
+  const pinList = document.getElementById('pinList');
+  const pinCountEl = document.getElementById('pinCount');
+  const markupPanel = document.getElementById('markupPanel');
+  const btnMarkupMode = document.getElementById('btnMarkupMode');
+  const btnToggleControls = document.getElementById('btnToggleControls');
+  const controlsFooter = document.getElementById('controlsFooter');
+  const markupBanner = document.getElementById('markupBanner');
+  const copyFallback = document.getElementById('copyFallback');
+
+  const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth < 768;
+  let gl = null;
+  let ctx2d = null;
+  let isGL2 = false;
+  let rendererMode = 'none';
+  let rendererLabel = 'NoRenderer';
+
+  try {
+    gl = canvas.getContext('webgl2', { antialias: !isMobile, alpha: false, powerPreference: 'default' })
+      || canvas.getContext('webgl2');
+  } catch (_) { gl = null; }
+
+  if (gl) {
+    isGL2 = true;
+    rendererMode = 'webgl2';
+    rendererLabel = 'WebGL2';
+  } else {
+    try {
+      gl = canvas.getContext('webgl', { antialias: !isMobile, alpha: false })
+        || canvas.getContext('webgl')
+        || canvas.getContext('experimental-webgl');
+    } catch (_) { gl = null; }
+    if (gl) {
+      isGL2 = false;
+      rendererMode = 'webgl1';
+      rendererLabel = 'WebGL1';
+    } else {
+      try { ctx2d = canvas.getContext('2d'); } catch (_) { ctx2d = null; }
+      if (ctx2d) {
+        rendererMode = 'canvas2d';
+        rendererLabel = 'Canvas2D';
+      } else {
+        statusBadge.textContent = '3D rendering is not available on this browser.';
+        return;
+      }
+    }
+  }
+
+  function replaceCanvasFor2D() {
+    const fresh = canvas.cloneNode(false);
+    canvas.parentNode.replaceChild(fresh, canvas);
+    canvas = fresh;
+    gl = null;
+    isGL2 = false;
+    ctx2d = canvas.getContext('2d');
+    rendererMode = 'canvas2d';
+    rendererLabel = 'Canvas2D';
+  }
+
+  let seed = 4207;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+  // ---- Photorealistic 3-Layer PBR Textures (WebGL2 TEXTURE_2D_ARRAY or WebGL1 2x2 TEXTURE_2D Atlas) ----
+  function buildPBRTextures(N = 1024) {
+    const sN = N / 1024;
+    const NN = N * N;
+    const h = new Float32Array(NN).fill(0.58);
+    const seam = new Float32Array(NN);
+    const edge = new Float32Array(NN);
+    const tone = new Float32Array(NN);
+    const warmth = new Float32Array(NN);
+    const plateRough = new Float32Array(NN);
+    const plateBrushMult = new Float32Array(NN).fill(1.0);
+    const boltMask = new Float32Array(NN);
+    const scratch = new Float32Array(NN);
+
+    const makeNoise = (grid) => {
+      const g = new Float32Array(grid * grid);
+      for (let i = 0; i < g.length; i++) g[i] = rand();
+      const out = new Float32Array(NN), scale = grid / N;
+      for (let y = 0; y < N; y++) {
+        const fy = y*scale, y0 = Math.floor(fy)%grid, y1 = (y0+1)%grid, ty = fy-Math.floor(fy), sy = ty*ty*(3-2*ty);
+        const r0 = y0*grid, r1 = y1*grid, row = y*N;
+        for (let x = 0; x < N; x++) {
+          const fx = x*scale, x0 = Math.floor(fx)%grid, x1 = (x0+1)%grid, tx = fx-Math.floor(fx), sx = tx*tx*(3-2*tx);
+          out[row+x] = (g[r0+x0]+(g[r0+x1]-g[r0+x0])*sx) + ((g[r1+x0]+(g[r1+x1]-g[r1+x0])*sx) - (g[r0+x0]+(g[r0+x1]-g[r0+x0])*sx))*sy;
+        }
+      }
+      return out;
+    };
+
+    const makeBrushedPass = (alpha) => {
+      const out = new Float32Array(NN);
+      const tmp = new Float32Array(N);
+      const inv = 1.0 - alpha;
+      for (let y = 0; y < N; y++) {
+        const row = y * N;
+        let v = rand() - 0.5;
+        for (let x = 0; x < N; x++) { v = v * inv + (rand() - 0.5) * alpha; tmp[x] = v; }
+        for (let x = 0; x < N; x++) { v = v * inv + tmp[x] * alpha; tmp[x] = v; } // wrap warm-up
+        for (let x = N - 1; x >= 0; x--) { v = v * inv + tmp[x] * alpha; out[row + x] = v; }
+      }
+      // Normalize to ~[0,1] centered at 0.5
+      let sum = 0, sq = 0;
+      for (let i = 0; i < NN; i++) { const d = out[i]; sum += d; sq += d * d; }
+      const mean = sum / NN;
+      const std = Math.sqrt(Math.max(1e-8, sq / NN - mean * mean));
+      const gain = 0.165 / std;
+      for (let i = 0; i < NN; i++) out[i] = Math.max(0, Math.min(1, 0.5 + (out[i] - mean) * gain));
+      return out;
+    };
+
+    const n1 = makeNoise(12), n2 = makeNoise(32), n3 = makeNoise(96), n4 = makeNoise(Math.min(256, N));
+    const fineGrain = makeNoise(Math.min(512, N));
+    const brushLong = makeBrushedPass(0.035);
+    const brushFine = makeBrushedPass(0.18);
+    const streakVMod = makeBrushedPass(0.025);
+    const patina = new Float32Array(NN), wearN = new Float32Array(NN), brushRaw = new Float32Array(NN);
+    for (let i = 0; i < NN; i++) {
+      patina[i] = n1[i]*0.40 + n2[i]*0.28 + n3[i]*0.19 + n4[i]*0.13;
+      wearN[i]  = n2[i]*0.36 + n3[i]*0.34 + n4[i]*0.30;
+      brushRaw[i] = brushLong[i]*0.60 + brushFine[i]*0.40;
+    }
+
+    const rowYs = [0, 118, 286, 382, 574, 718, 876, 1024].map(v => Math.min(N, Math.round(v * sN))), plates = [];
+    for (let ri = 0; ri < rowYs.length - 1; ri++) {
+      const y0 = rowYs[ri], y1 = rowYs[ri+1], xs = [0];
+      let cur = Math.round((75 + rand()*120) * sN);
+      const minGap = Math.max(12, Math.round(100 * sN));
+      while (cur < N - minGap) { xs.push(cur); cur += Math.round((110 + rand()*260) * sN); }
+      xs.push(N);
+      for (let xi = 0; xi < xs.length - 1; xi++) {
+        const x0 = xs[xi], x1 = xs[xi+1];
+        const shift = Math.floor(rand() * N);
+        plates.push([x0, y0, x1, y1, shift]);
+        const t = (rand()-0.5)*0.15, wm = (rand()-0.5)*0.044, dh = (rand()-0.5)*0.056;
+        const pr = -0.07 + rand()*0.15, bm = 0.75 + rand()*0.60;
+        for (let y = y0; y < y1; y++) {
+          const row = y*N;
+          for (let x = x0; x < x1; x++) {
+            const idx = row+x;
+            tone[idx]=t; warmth[idx]=wm; h[idx]+=dh; plateRough[idx]=pr; plateBrushMult[idx]=bm;
+          }
+        }
+      }
+    }
+
+    // Per-plate horizontal brush phase shift & strength variation
+    const brushed = new Float32Array(NN);
+    for (const [x0, y0, x1, y1, shift] of plates) {
+      for (let y = y0; y < y1; y++) {
+        const row = y * N;
+        for (let x = x0; x < x1; x++) {
+          const srcX = (x + shift) % N;
+          const idx = row + x;
+          brushed[idx] = Math.max(0, Math.min(1, 0.5 + (brushRaw[row + srcX] - 0.5) * plateBrushMult[idx]));
+        }
+      }
+    }
+
+    const grooveH = (y0,x0,x1) => {
+      for (let dy=-3; dy<=3; dy++) { const yy=((y0+dy)%N+N)%N, d=Math.abs(dy), row=yy*N;
+        for (let x=x0; x<x1; x++) {
+          if (d===0) { h[row+x]=Math.min(h[row+x],0.22); seam[row+x]=Math.max(seam[row+x],0.90); }
+          else if (d===1) { h[row+x]=Math.min(h[row+x],0.42); seam[row+x]=Math.max(seam[row+x],0.50); edge[row+x]=Math.max(edge[row+x],0.68); }
+          else if (d===2) edge[row+x]=Math.max(edge[row+x],0.38);
+          else edge[row+x]=Math.max(edge[row+x],0.18);
+        }
+      }
+    };
+    const grooveV = (x0,y0,y1) => {
+      for (let dx=-3; dx<=3; dx++) { const xx=((x0+dx)%N+N)%N, d=Math.abs(dx);
+        for (let y=y0; y<y1; y++) { const idx=y*N+xx;
+          if (d===0) { h[idx]=Math.min(h[idx],0.22); seam[idx]=Math.max(seam[idx],0.90); }
+          else if (d===1) { h[idx]=Math.min(h[idx],0.42); seam[idx]=Math.max(seam[idx],0.50); edge[idx]=Math.max(edge[idx],0.68); }
+          else if (d===2) edge[idx]=Math.max(edge[idx],0.38);
+          else edge[idx]=Math.max(edge[idx],0.18);
+        }
+      }
+    };
+    const boltR = Math.max(2, Math.round(3.5 * sN));
+    for (const [x0,y0,x1,y1] of plates) {
+      grooveH(y0,x0,x1); grooveV(x0,y0,y1);
+      const pw = x1 - x0, ph = y1 - y0;
+      const off = Math.max(6, Math.round(12 * sN));
+      if (pw > off * 5 && ph > off * 4 && rand() < 0.55) {
+        const bxs = [x0 + off, x1 - off], bys = [y0 + off, y1 - off];
+        for (const bx of bxs) for (const by of bys) {
+          for (let dy=-boltR; dy<=boltR; dy++) for (let dx=-boltR; dx<=boltR; dx++) {
+            const d2 = dx*dx + dy*dy;
+            if (d2 > boltR*boltR) continue;
+            const idx = ((by+dy+N)%N)*N + ((bx+dx+N)%N);
+            boltMask[idx] = 1.0;
+            if (d2 >= boltR*boltR*0.30) { h[idx] = 0.34; seam[idx] = Math.max(seam[idx], 0.50); }
+          }
+        }
+      }
+    }
+
+    // Fast separable wrap-around box blur for seam grime halos
+    const boxBlur = (src, rad) => {
+      const tmp = new Float32Array(NN), out = new Float32Array(NN);
+      const inv = 1.0 / (rad * 2 + 1);
+      for (let y = 0; y < N; y++) {
+        const row = y * N; let acc = 0;
+        for (let dx = -rad; dx <= rad; dx++) acc += src[row + ((dx + N) % N)];
+        for (let x = 0; x < N; x++) {
+          tmp[row + x] = acc * inv;
+          acc += src[row + ((x + rad + 1) % N)] - src[row + ((x - rad + N) % N)];
+        }
+      }
+      for (let x = 0; x < N; x++) {
+        let acc = 0;
+        for (let dy = -rad; dy <= rad; dy++) acc += tmp[((dy + N) % N) * N + x];
+        for (let y = 0; y < N; y++) {
+          out[y * N + x] = acc * inv;
+          acc += tmp[((y + rad + 1) % N) * N + x] - tmp[((y - rad + N) % N) * N + x];
+        }
+      }
+      return out;
+    };
+    const haloS = boxBlur(seam, Math.max(2, Math.round(5 * sN)));
+    const haloL = boxBlur(seam, Math.max(5, Math.round(14 * sN)));
+    const grimeHalo = new Float32Array(NN);
+    for (let i = 0; i < NN; i++) {
+      const wMod = Math.max(0, Math.min(1, (wearN[i] - 0.25) * 1.8));
+      grimeHalo[i] = Math.max(0, Math.min(1, (haloS[i] * 0.95 + haloL[i] * 1.15) * wMod * 2.1));
+    }
+
+    // Directional aft weathering streaks trailing along +X from seams & fasteners
+    const aftPass = (src, decayPx) => {
+      const out = new Float32Array(NN);
+      const d = Math.exp(-1.0 / Math.max(2.0, decayPx));
+      for (let y = 0; y < N; y++) {
+        const row = y * N; let v = 0;
+        for (let x = 0; x < N; x++) v = v * d + src[row + x]; // wrap warm-up
+        for (let x = 0; x < N; x++) { v = v * d + src[row + x]; out[row + x] = v; }
+      }
+      return out;
+    };
+    const leakSrc = new Float32Array(NN);
+    for (let i = 0; i < NN; i++) leakSrc[i] = Math.min(1.0, seam[i] * 0.65 + boltMask[i]);
+    const stS = aftPass(leakSrc, 25.0 * sN), stL = aftPass(leakSrc, 70.0 * sN);
+    const aftStreaks = new Float32Array(NN);
+    for (let i = 0; i < NN; i++) {
+      const wMod = Math.max(0, Math.min(1, (wearN[i] - 0.22) * 1.9));
+      const vMod = Math.max(0, Math.min(1.5, 0.45 + streakVMod[i] * 1.25));
+      aftStreaks[i] = Math.max(0, Math.min(1, (stS[i] * 0.22 + stL[i] * 0.14) * wMod * vMod));
+    }
+
+    // 900 layered scratches: 60% directional hull-flow scrapes (±12 deg) + 40% multi-segment nicks
+    for (let s = 0; s < 900; s++) {
+      let x = rand()*N, y = rand()*N, str = 0.20 + rand()*0.58;
+      if (s < 540) {
+        const len = (14 + rand()*68) * sN;
+        const ang = (rand()*2 - 1) * 0.21 + (rand() < 0.5 ? Math.PI : 0);
+        const dx = Math.cos(ang), dy = Math.sin(ang);
+        let jy = 0;
+        for (let k = 0; k < len; k++) {
+          jy = Math.max(-1.4, Math.min(1.4, jy + (rand() - 0.5) * 0.3));
+          const ix = ((Math.floor(x + dx*k)%N)+N)%N, iy = ((Math.floor(y + dy*k + jy)%N)+N)%N;
+          scratch[iy*N + ix] = Math.max(scratch[iy*N + ix], str);
+        }
+      } else {
+        const segs = 2 + Math.floor(rand()*3);
+        const segLen = Math.max(3, Math.floor((8 + rand()*30) * sN / segs));
+        let ang = rand() * Math.PI * 2;
+        for (let g = 0; g < segs; g++) {
+          const dx = Math.cos(ang), dy = Math.sin(ang);
+          for (let k = 0; k < segLen; k++) {
+            const ix = ((Math.floor(x + dx*k)%N)+N)%N, iy = ((Math.floor(y + dy*k)%N)+N)%N;
+            scratch[iy*N + ix] = Math.max(scratch[iy*N + ix], str);
+          }
+          x += dx * segLen; y += dy * segLen; ang += (rand() - 0.5) * 0.85;
+        }
+      }
+    }
+
+    const bcData = new Uint8Array(NN*4*3), nrmData = new Uint8Array(NN*4*3), ormData = new Uint8Array(NN*4*3);
+    const clamp255 = (v) => Math.max(0, Math.min(255, Math.round(v*255)));
+    const layerH = [new Float32Array(NN), new Float32Array(NN), new Float32Array(NN)];
+
+    for (let i = 0; i < NN; i++) {
+      const s=seam[i], e=edge[i], t=tone[i], wm=warmth[i], sc=scratch[i];
+      const pr=plateRough[i], gh=grimeHalo[i], ast=aftStreaks[i];
+      const br=brushed[i]-0.5, pt=patina[i]-0.5, fg=fineGrain[i]-0.5, wn=wearN[i];
+      const ew = Math.min(1.0, e*(0.48+0.95*wn)+sc*0.68);
+      const grimeAmt = Math.min(0.78, gh*0.48 + ast*0.36);
+
+      // Gunmetal: weathered brushed naval titanium
+      layerH[0][i] = h[i] + br*0.024 + fg*0.008 - sc*0.024;
+      const gmF = 1.0 - s*0.65, o0 = i*4;
+      const gR = (0.550 + t + wm + pt*0.13 + br*0.13) * (1-grimeAmt) + 0.22*grimeAmt + ew*0.18;
+      const gG = (0.578 + t +      pt*0.13 + br*0.13) * (1-grimeAmt) + 0.23*grimeAmt + ew*0.18;
+      const gB = (0.615 + t - wm + pt*0.135+ br*0.13) * (1-grimeAmt) + 0.25*grimeAmt + ew*0.18;
+      bcData[o0]=clamp255(gR*gmF); bcData[o0+1]=clamp255(gG*gmF); bcData[o0+2]=clamp255(gB*gmF); bcData[o0+3]=255;
+      ormData[o0]=clamp255(Math.max(0.20, 1.0 - s*0.70 - gh*0.28 - ast*0.16 - (0.5-pt)*0.12));
+      ormData[o0+1]=clamp255(Math.max(0.17, Math.min(0.88, 0.34 + pr + pt*0.20 + br*0.16 + fg*0.05 + gh*0.34 + ast*0.24 + s*0.38 - ew*0.18)));
+      ormData[o0+2]=clamp255(Math.max(0.28, Math.min(0.96, 0.90 + ew*0.07 - gh*0.32 - ast*0.22 - s*0.45 - (0.5-pt)*0.06))); ormData[o0+3]=255;
+
+      // Graphite: velvety dark anodized charcoal w/ brushed grain & silvery edge wear
+      layerH[1][i] = h[i]*0.45 + br*0.016 + fg*0.008 - sc*0.016;
+      const grFade = 1.0 - Math.min(0.50, gh*0.30 + ast*0.22);
+      const grF = 1.0 - s*0.54, o1 = (NN+i)*4;
+      bcData[o1]=clamp255(((0.135+pt*0.055+br*0.055)*grFade + ew*0.17)*grF);
+      bcData[o1+1]=clamp255(((0.148+pt*0.055+br*0.055)*grFade + ew*0.17)*grF);
+      bcData[o1+2]=clamp255(((0.170+pt*0.058+br*0.055)*grFade + ew*0.17)*grF); bcData[o1+3]=255;
+      ormData[o1]=clamp255(Math.max(0.20, 0.92 - s*0.58 - gh*0.22));
+      ormData[o1+1]=clamp255(Math.max(0.22, Math.min(0.84, 0.52 + pr*0.65 + pt*0.18 + br*0.12 + fg*0.05 + gh*0.22 + ast*0.16 - ew*0.24)));
+      ormData[o1+2]=clamp255(Math.max(0.32, Math.min(0.90, 0.64 + ew*0.24 - gh*0.20 - s*0.28))); ormData[o1+3]=255;
+
+      // Confederation Blue: weathered cobalt w/ chipped bare brushed titanium edges
+      const chip = Math.min(1.0, e*Math.max(0,(wn-0.28)*3.4) + sc*Math.max(0,(wn-0.18)*2.2));
+      layerH[2][i] = layerH[0][i] - chip*0.014;
+      const blFade = 1.0 - Math.min(0.62, gh*0.38 + ast*0.28);
+      const blF = 1.0 - s*0.64, o2 = (2*NN+i)*4;
+      const bareR = Math.min(1, 0.550 + br*0.14 + 0.09);
+      const bareG = Math.min(1, 0.578 + br*0.14 + 0.09);
+      const bareB = Math.min(1, 0.615 + br*0.14 + 0.09);
+      bcData[o2]=clamp255((((0.088+pt*0.075+t*0.32+br*0.032)*blFade)*(1-chip) + bareR*chip)*blF);
+      bcData[o2+1]=clamp255((((0.232+pt*0.075+t*0.32+br*0.032)*blFade)*(1-chip) + bareG*chip)*blF);
+      bcData[o2+2]=clamp255((((0.495+pt*0.075+t*0.32+br*0.032)*blFade)*(1-chip) + bareB*chip)*blF); bcData[o2+3]=255;
+      ormData[o2]=clamp255(Math.max(0.20, 1.0 - s*0.68 - gh*0.26 - ast*0.14 - (0.5-pt)*0.10));
+      ormData[o2+1]=clamp255(Math.max(0.22, Math.min(0.82, 0.48 + pr*0.55 + pt*0.18 + br*0.08 + gh*0.24 + ast*0.18 + s*0.30 - chip*0.26)));
+      ormData[o2+2]=clamp255(Math.max(0.12, Math.min(0.92, 0.14 + chip*0.76 - gh*0.06))); ormData[o2+3]=255;
+    }
+    const nrmStr = [4.2, 3.5, 3.8];
+    for (let L=0; L<3; L++) {
+      const hm=layerH[L], str=nrmStr[L];
+      for (let y=0; y<N; y++) {
+        const ym=((y-1+N)%N)*N, yp=((y+1)%N)*N, y0=y*N;
+        for (let x=0; x<N; x++) {
+          const xm=(x-1+N)%N, xp=(x+1)%N;
+          const gx=(hm[y0+xp]-hm[y0+xm])*str, gy=(hm[yp+x]-hm[ym+x])*str;
+          let nx=-gx, ny=gy, nz=1.0, nl=Math.hypot(nx,ny,nz)||1;
+          const o=(L*NN+y0+x)*4;
+          nrmData[o]=clamp255((nx/nl)*0.5+0.5); nrmData[o+1]=clamp255((ny/nl)*0.5+0.5); nrmData[o+2]=clamp255((nz/nl)*0.5+0.5); nrmData[o+3]=255;
+        }
+      }
+    }
+
+    if (isGL2) {
+      const anisoExt = gl.getExtension('EXT_texture_filter_anisotropic');
+      const maxAniso = anisoExt ? Math.min(8, gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0;
+      const uploadArrayTex = (data, srgb) => {
+        const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+        gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, srgb?gl.SRGB8_ALPHA8:gl.RGBA8, N, N, 3, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+        gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
+        if (anisoExt && maxAniso > 1) gl.texParameterf(gl.TEXTURE_2D_ARRAY, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
+        return tex;
+      };
+      return { bcTex: uploadArrayTex(bcData, true), nrmTex: uploadArrayTex(nrmData, false), ormTex: uploadArrayTex(ormData, false) };
+    }
+
+    // WebGL1: pack 3 N×N layers into a single 2N×2N power-of-two RGBA atlas: (0,0)=gunmetal, (N,0)=graphite, (0,N)=blue
+    const uploadAtlasTex = (data) => {
+      const W = N * 2;
+      const atlas = new Uint8Array(W * W * 4);
+      const rowBytes = N * 4;
+      const tiles = [[0, 0, 0], [1, N, 0], [2, 0, N]];
+      for (const [layer, ox, oy] of tiles) {
+        const layerBase = layer * N * N * 4;
+        for (let y = 0; y < N; y++) {
+          const src = layerBase + y * rowBytes;
+          const dst = ((oy + y) * W + ox) * 4;
+          atlas.set(data.subarray(src, src + rowBytes), dst);
+        }
+      }
+      const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, W, 0, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return tex;
+    };
+    return { bcTex: uploadAtlasTex(bcData), nrmTex: uploadAtlasTex(nrmData), ormTex: uploadAtlasTex(ormData) };
+  }
+
+  // ---- Math helpers ----
+  const M4 = {
+    ident: () => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]),
+    mul: (a, b) => {
+      const o = new Float32Array(16);
+      for (let c=0; c<4; c++) { const b0=b[c*4],b1=b[c*4+1],b2=b[c*4+2],b3=b[c*4+3];
+        o[c*4]=a[0]*b0+a[4]*b1+a[8]*b2+a[12]*b3; o[c*4+1]=a[1]*b0+a[5]*b1+a[9]*b2+a[13]*b3;
+        o[c*4+2]=a[2]*b0+a[6]*b1+a[10]*b2+a[14]*b3; o[c*4+3]=a[3]*b0+a[7]*b1+a[11]*b2+a[15]*b3; }
+      return o;
+    },
+    translate: (x,y,z) => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]),
+    rotX: (a) => { const c=Math.cos(a),s=Math.sin(a); return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]); },
+    rotY: (a) => { const c=Math.cos(a),s=Math.sin(a); return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]); },
+    rotZ: (a) => { const c=Math.cos(a),s=Math.sin(a); return new Float32Array([c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]); },
+    persp: (fovY, aspect, near, far) => { const f=1/Math.tan(fovY*0.5), nf=1/(near-far); return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]); },
+    lookAt: (eye, tgt, up) => {
+      let zx=eye[0]-tgt[0], zy=eye[1]-tgt[1], zz=eye[2]-tgt[2], zl=Math.hypot(zx,zy,zz)||1; zx/=zl; zy/=zl; zz/=zl;
+      let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx, xl=Math.hypot(xx,xy,xz)||1; xx/=xl; xy/=xl; xz/=xl;
+      let yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+      return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1]);
+    },
+    invert: (m) => {
+      const inv = new Float32Array(16);
+      inv[0]=m[5]*m[10]*m[15]-m[5]*m[11]*m[14]-m[9]*m[6]*m[15]+m[9]*m[7]*m[14]+m[13]*m[6]*m[11]-m[13]*m[7]*m[10];
+      inv[4]=-m[4]*m[10]*m[15]+m[4]*m[11]*m[14]+m[8]*m[6]*m[15]-m[8]*m[7]*m[14]-m[12]*m[6]*m[11]+m[12]*m[7]*m[10];
+      inv[8]=m[4]*m[9]*m[15]-m[4]*m[11]*m[13]-m[8]*m[5]*m[15]+m[8]*m[7]*m[13]+m[12]*m[5]*m[11]-m[12]*m[7]*m[9];
+      inv[12]=-m[4]*m[9]*m[14]+m[4]*m[10]*m[13]+m[8]*m[5]*m[14]-m[8]*m[6]*m[13]-m[12]*m[5]*m[10]+m[12]*m[6]*m[9];
+      inv[1]=-m[1]*m[10]*m[15]+m[1]*m[11]*m[14]+m[9]*m[2]*m[15]-m[9]*m[3]*m[14]-m[13]*m[2]*m[11]+m[13]*m[3]*m[10];
+      inv[5]=m[0]*m[10]*m[15]-m[0]*m[11]*m[14]-m[8]*m[2]*m[15]+m[8]*m[3]*m[14]+m[12]*m[2]*m[11]-m[12]*m[3]*m[10];
+      inv[9]=-m[0]*m[9]*m[15]+m[0]*m[11]*m[13]+m[8]*m[1]*m[15]-m[8]*m[3]*m[13]-m[12]*m[1]*m[11]+m[12]*m[3]*m[9];
+      inv[13]=m[0]*m[9]*m[14]-m[0]*m[10]*m[13]-m[8]*m[1]*m[14]+m[8]*m[2]*m[13]+m[12]*m[1]*m[10]-m[12]*m[2]*m[9];
+      inv[2]=m[1]*m[6]*m[15]-m[1]*m[7]*m[14]-m[5]*m[2]*m[15]+m[5]*m[3]*m[14]+m[13]*m[2]*m[7]-m[13]*m[3]*m[6];
+      inv[6]=-m[0]*m[6]*m[15]+m[0]*m[7]*m[14]+m[4]*m[2]*m[15]-m[4]*m[3]*m[14]-m[12]*m[2]*m[7]+m[12]*m[3]*m[6];
+      inv[10]=m[0]*m[5]*m[15]-m[0]*m[7]*m[13]-m[4]*m[1]*m[15]+m[4]*m[3]*m[13]+m[12]*m[1]*m[7]-m[12]*m[3]*m[5];
+      inv[14]=-m[0]*m[5]*m[14]+m[0]*m[6]*m[13]+m[4]*m[1]*m[14]-m[4]*m[2]*m[13]-m[12]*m[1]*m[6]+m[12]*m[2]*m[5];
+      inv[3]=-m[1]*m[6]*m[11]+m[1]*m[7]*m[10]+m[5]*m[2]*m[11]-m[5]*m[3]*m[10]-m[9]*m[2]*m[7]+m[9]*m[3]*m[6];
+      inv[7]=m[0]*m[6]*m[11]-m[0]*m[7]*m[10]-m[4]*m[2]*m[11]+m[4]*m[3]*m[10]+m[8]*m[2]*m[7]-m[8]*m[3]*m[6];
+      inv[11]=-m[0]*m[5]*m[11]+m[0]*m[7]*m[9]+m[4]*m[1]*m[11]-m[4]*m[3]*m[9]-m[8]*m[1]*m[7]+m[8]*m[3]*m[5];
+      inv[15]=m[0]*m[5]*m[10]-m[0]*m[6]*m[9]-m[4]*m[1]*m[10]+m[4]*m[2]*m[9]+m[8]*m[1]*m[6]-m[8]*m[2]*m[5];
+      let det = m[0]*inv[0]+m[1]*inv[4]+m[2]*inv[8]+m[3]*inv[12]; if (!det) return M4.ident();
+      det = 1/det; for (let i=0; i<16; i++) inv[i]*=det; return inv;
+    },
+    transformPoint: (m, p) => [m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12], m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13], m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]],
+    project: (vp, p) => { const x=vp[0]*p[0]+vp[4]*p[1]+vp[8]*p[2]+vp[12], y=vp[1]*p[0]+vp[5]*p[1]+vp[9]*p[2]+vp[13], z=vp[2]*p[0]+vp[6]*p[1]+vp[10]*p[2]+vp[14], w=vp[3]*p[0]+vp[7]*p[1]+vp[11]*p[2]+vp[15]; return [x/w,y/w,z/w,w]; },
+  };
+
+  // ---- Shaders (Supports 6 Materials: 0=Gunmetal, 1=Graphite, 2=ConfedBlue, 3=BlueWhiteEmission, 4=WarmAmberLED, 5=CyanTurretLens) ----
+  const VS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos;
+  layout(location=1) in vec3 aNorm;
+  layout(location=2) in vec2 aUV;
+  layout(location=3) in float aMat;
+  uniform mat4 uModel;
+  uniform mat4 uViewProj;
+  out vec3 vWorldPos;
+  out vec3 vWorldNorm;
+  out vec2 vUV;
+  flat out int vMat;
+  void main() {
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    vWorldPos = wp.xyz;
+    vWorldNorm = normalize(mat3(uModel) * aNorm);
+    vUV = aUV;
+    vMat = int(aMat + 0.5);
+    gl_Position = uViewProj * wp;
+  }`;
+
+  const FS = `#version 300 es
+  precision highp float;
+  precision highp sampler2DArray;
+  in vec3 vWorldPos;
+  in vec3 vWorldNorm;
+  in vec2 vUV;
+  flat in int vMat;
+  uniform vec3 uCamPos;
+  uniform int uWireframe;
+  uniform float uEngineThrottle;
+  uniform float uNavRedBlink;
+  uniform float uNavTipBlink;
+  uniform float uAmbientScale;
+  uniform float uEmergency;
+  uniform float uTime;
+  uniform vec3 uLaunchPos;
+  uniform float uLaunchPower;
+  uniform sampler2DArray uBaseColor;
+  uniform sampler2DArray uNormalMap;
+  uniform sampler2DArray uORM;
+  out vec4 fragColor;
+
+  vec3 perturbNormal(vec3 N, vec3 pos, vec2 uv, vec3 mapN) {
+    vec3 dp1 = dFdx(pos), dp2 = dFdy(pos);
+    vec2 duv1 = dFdx(uv), duv2 = dFdy(uv);
+    vec3 T = cross(dp2, N) * duv1.x + cross(N, dp1) * duv2.x;
+    vec3 B = cross(dp2, N) * duv1.y + cross(N, dp1) * duv2.y;
+    float invmax = inversesqrt(max(dot(T, T), dot(B, B)) + 1e-8);
+    return normalize(mat3(T * invmax, B * invmax, N) * mapN);
+  }
+  vec3 aces(vec3 x) { return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
+
+  void main() {
+    if (uWireframe == 1) { fragColor = vec4(0.42, 0.82, 1.0, 1.0); return; }
+    vec3 N = normalize(vWorldNorm), V = normalize(uCamPos - vWorldPos);
+    vec3 baseColor; float ao = 1.0, roughness = 0.36, metallic = 0.72; vec3 emission = vec3(0.0);
+    if (vMat < 3) {
+      vec3 uvw = vec3(vUV, float(vMat));
+      baseColor = texture(uBaseColor, uvw).rgb;
+      vec3 orm = texture(uORM, uvw).rgb;
+      ao = orm.r; roughness = max(0.14, orm.g); metallic = orm.b;
+      vec3 nMap = texture(uNormalMap, uvw).rgb * 2.0 - 1.0; nMap.xy *= 1.15;
+      N = perturbNormal(N, vWorldPos, vUV, normalize(nMap));
+    } else if (vMat == 3) { // Static blue-white emission (warp strips, sensor lens core)
+      baseColor = vec3(0.55, 0.86, 1.0); roughness = 0.14; metallic = 0.0;
+      emission = vec3(0.48, 0.84, 1.0) * 2.5;
+    } else if (vMat == 4) { // Warm amber interior missile bay LED / micro stencil
+      baseColor = vec3(1.0, 0.52, 0.08); roughness = 0.25; metallic = 0.0;
+      emission = vec3(1.0, 0.45, 0.05) * 2.6;
+    } else if (vMat == 5) { // Moody cyan-blue turret plasma focusing ring
+      baseColor = vec3(0.12, 0.52, 1.0); roughness = 0.15; metallic = 0.0;
+      emission = vec3(0.14, 0.55, 1.0) * 2.4;
+    } else if (vMat == 6) { // Variable-intensity engine plasma outer sapphire chamber glow
+      float th = 0.15 + uEngineThrottle * 1.45;
+      baseColor = vec3(0.05, 0.34, 0.96); roughness = 0.20; metallic = 0.0;
+      emission = vec3(0.06, 0.42, 1.0) * (1.8 * th);
+    } else if (vMat == 7) { // Variable-intensity engine plasma inner ice-blue/white core
+      float th = 0.18 + uEngineThrottle * 1.95;
+      baseColor = vec3(0.72, 0.94, 1.0); roughness = 0.10; metallic = 0.0;
+      emission = vec3(0.62, 0.90, 1.0) * (2.6 * th);
+    } else if (vMat == 8) { // Subtle blinking crimson-red navigation light on comm mast aerial tip
+      baseColor = vec3(0.45, 0.03, 0.02); roughness = 0.12; metallic = 0.0;
+      emission = vec3(1.0, 0.05, 0.03) * (0.35 + uNavRedBlink * 5.2);
+    } else if (vMat == 9) { // Recessed Main Hull Observation Windows (5-pane varied warm/cool/dark interior depth!)
+      vec2 uv = vec2(fract(vUV.x), clamp(vUV.y, 0.0, 1.0));
+      float cellF = uv.x * 5.0;
+      int pane = int(floor(cellF));
+      vec2 puv = vec2(fract(cellF), uv.y);
+      // Dark metallic recessed inner sash border around each pane
+      float border = step(0.08, puv.x) * step(puv.x, 0.92) * step(0.10, puv.y) * step(puv.y, 0.90);
+      // Simulated 3D parallax interior room walls + ceiling light + desk silhouette
+      float backWall = smoothstep(0.12, 0.25, puv.x) * smoothstep(0.88, 0.75, puv.x) * smoothstep(0.15, 0.32, puv.y) * smoothstep(0.88, 0.72, puv.y);
+      float ceilingBar = smoothstep(0.76, 0.84, puv.y) * smoothstep(0.90, 0.84, puv.y) * smoothstep(0.18, 0.28, puv.x) * smoothstep(0.82, 0.72, puv.x);
+      float consoleMask = step(puv.y, 0.38) * step(0.24, puv.x) * step(puv.x, 0.76);
+      float screenGlow = smoothstep(0.26, 0.36, puv.y) * smoothstep(0.50, 0.40, puv.y) * step(0.32, puv.x) * step(puv.x, 0.68);
+      vec3 roomCol = vec3(0.02, 0.03, 0.05);
+      if (pane == 0) { // Warm tungsten occupied cabin
+        roomCol = vec3(1.00, 0.74, 0.44) * (0.45 * backWall + 1.35 * ceilingBar) * (1.0 - 0.55 * consoleMask);
+      } else if (pane == 1) { // Unoccupied dark compartment w/ faint standby console LED
+        roomCol = vec3(0.06, 0.11, 0.18) * backWall * 0.45 + vec3(0.18, 0.52, 0.88) * screenGlow * 0.45;
+      } else if (pane == 2) { // Cool-white operations deck w/ crisp blue display glow
+        roomCol = vec3(0.72, 0.88, 1.00) * (0.55 * backWall + 1.45 * ceilingBar) + vec3(0.25, 0.68, 1.0) * screenGlow * 0.85;
+      } else if (pane == 3) { // Dim warm officers lounge
+        roomCol = vec3(0.96, 0.68, 0.38) * (0.30 * backWall + 0.85 * ceilingBar) * (1.0 - 0.45 * consoleMask);
+      } else { // Half-lit cool-white corridor
+        roomCol = vec3(0.68, 0.82, 0.96) * (0.32 * backWall + 0.75 * ceilingBar) * smoothstep(0.10, 0.65, puv.x);
+      }
+      if (uEmergency > 0.5) {
+        float ep = 0.55 + 0.45 * sin(uTime * 4.2 + float(pane));
+        roomCol = vec3(1.0, 0.22, 0.08) * (length(roomCol) * 0.95 + 0.18 * backWall) * ep;
+      }
+      baseColor = mix(vec3(0.04, 0.05, 0.06), vec3(0.02, 0.04, 0.07), border);
+      roughness = mix(0.42, 0.065, border);
+      metallic = mix(0.78, 0.08, border);
+      emission = roomCol * border * 0.92;
+    } else if (vMat == 10) { // Panoramic Wrapped Sapphire-Blue Command Bridge + Consoles & Holo-Plot!
+      vec2 uv = clamp(vUV, 0.0, 1.0);
+      // Dark titanium top/bottom glazing seal + deep sapphire architectural glass
+      float paneMask = smoothstep(0.04, 0.09, uv.y) * smoothstep(0.96, 0.91, uv.y);
+      // Interior deck ribs & recessed command bridge depth gradient (darker at top under brow, consoles below)
+      float rib = 0.5 + 0.5 * cos(uv.x * 7.0 * 6.28318);
+      float ceilingGlow = smoothstep(0.78, 0.87, uv.y) * smoothstep(0.93, 0.87, uv.y);
+      // Tiered tactical consoles & illuminated telemetry pips along bottom 42% of bridge glazing
+      float consoleBand = smoothstep(0.08, 0.18, uv.y) * smoothstep(0.42, 0.24, uv.y);
+      float consoleSegs = smoothstep(0.25, 0.55, sin(uv.x * 46.0) * 0.5 + 0.5);
+      float consoleDots = smoothstep(0.65, 0.85, sin(uv.x * 110.0) * cos(uv.y * 28.0));
+      // Central tactical holographic star-chart plot glow around center (uv.x ~ 0.5)
+      float holo = exp(-pow((uv.x - 0.50) * 9.5, 2.0) - pow((uv.y - 0.44) * 5.8, 2.0));
+      vec3 bridgeGlow = vec3(0.03, 0.14, 0.36) * (0.36 + 0.22 * (1.0 - uv.y)) * (0.76 + 0.24 * rib)
+                      + vec3(0.10, 0.44, 0.88) * consoleBand * (0.35 + 0.65 * consoleSegs)
+                      + vec3(0.32, 0.78, 1.00) * consoleBand * consoleDots * 0.65
+                      + vec3(0.22, 0.68, 1.00) * holo * 0.85
+                      + vec3(0.08, 0.26, 0.56) * ceilingGlow * 0.32;
+      if (uEmergency > 0.5) {
+        float ep = 0.60 + 0.40 * sin(uTime * 4.2);
+        bridgeGlow = vec3(1.0, 0.16, 0.08) * (0.40 + 0.90 * consoleBand + 0.80 * holo) * ep;
+      }
+      baseColor = vec3(0.015, 0.045, 0.11);
+      roughness = 0.05;
+      metallic = 0.12;
+      emission = bridgeGlow * paneMask * 1.05;
+    } else if (vMat == 11) { // Forward Nacelle Tip 3-Segment Cool-White Optical Collimators
+      vec2 uv = clamp(vUV, 0.0, 1.0);
+      float segF = uv.x * 3.0;
+      vec2 luv = vec2(fract(segF), uv.y);
+      // Crisp dark titanium divider between the 3 collimator optics
+      float cell = smoothstep(0.09, 0.16, luv.x) * smoothstep(0.91, 0.84, luv.x) * smoothstep(0.14, 0.24, luv.y) * smoothstep(0.86, 0.76, luv.y);
+      vec2 d = (luv - vec2(0.5, 0.5)) * vec2(1.4, 1.8);
+      float r = length(d);
+      float fresnelRing = 0.84 + 0.16 * cos(r * 22.0);
+      float core = exp(-r * r * 2.2);
+      baseColor = mix(vec3(0.05, 0.06, 0.08), vec3(0.75, 0.88, 0.98), cell);
+      roughness = mix(0.38, 0.055, cell);
+      metallic = mix(0.82, 0.05, cell);
+      emission = vec3(0.76, 0.90, 1.00) * cell * (0.85 + 1.45 * core) * fresnelRing * 1.45;
+    } else if (vMat == 12) { // Port Nacelle Tip Red Navigation Light
+      baseColor = vec3(0.45, 0.03, 0.02); roughness = 0.10; metallic = 0.0;
+      emission = vec3(1.0, 0.08, 0.04) * (1.2 + uNavTipBlink * 3.2);
+    } else { // vMat == 13: Starboard Nacelle Tip Green Navigation Light
+      baseColor = vec3(0.02, 0.45, 0.10); roughness = 0.10; metallic = 0.0;
+      emission = vec3(0.06, 1.0, 0.24) * (1.2 + uNavTipBlink * 3.2);
+    }
+
+    vec3 lightsD[3]; lightsD[0]=normalize(vec3(-0.62,0.88,0.68)); lightsD[1]=normalize(vec3(0.78,0.38,-0.55)); lightsD[2]=normalize(vec3(0.1,-0.85,0.4));
+    vec3 lightsC[3]; lightsC[0]=vec3(1.0,0.98,0.95)*(2.85*uAmbientScale); lightsC[1]=vec3(0.65,0.82,1.0)*(1.35*uAmbientScale); lightsC[2]=vec3(0.58,0.75,0.98)*(0.65*uAmbientScale);
+    vec3 F0 = mix(vec3(0.04), baseColor, metallic), diffColor = baseColor * (1.0 - metallic), lit = vec3(0.0);
+    float a = roughness*roughness, a2 = a*a;
+    for (int i = 0; i < 3; i++) {
+      vec3 L = lightsD[i], H = normalize(V + L);
+      float ndl = max(dot(N, L), 0.0), ndv = max(dot(N, V), 0.001), ndh = max(dot(N, H), 0.0), hdv = max(dot(H, V), 0.0);
+      float denom = ndh*ndh*(a2-1.0)+1.0, D = a2/(3.14159*denom*denom+1e-5);
+      vec3 F = F0 + (1.0 - F0) * pow(1.0 - hdv, 5.0);
+      float k = (roughness+1.0); k = (k*k)/8.0;
+      float G = (ndv/(ndv*(1.0-k)+k)) * (ndl/(ndl*(1.0-k)+k));
+      lit += (diffColor/3.14159 + (D*G*F)/(4.0*ndv*ndl+0.001)) * lightsC[i] * ndl;
+    }
+    // Dynamic real-time hot-launch ice-blue/white plasma deck-wash illumination!
+    if (uLaunchPower > 0.001) {
+      vec3 lp = uLaunchPos - vWorldPos;
+      float ld = length(lp);
+      vec3 Ll = lp / max(ld, 1e-4);
+      float atten = uLaunchPower / (1.0 + ld * ld * 220.0);
+      vec3 Hl = normalize(V + Ll);
+      float ndl = max(dot(N, Ll), 0.0), ndv = max(dot(N, V), 0.001), ndh = max(dot(N, Hl), 0.0), hdv = max(dot(Hl, V), 0.0);
+      float denom = ndh*ndh*(a2-1.0)+1.0, D = a2/(3.14159*denom*denom+1e-5);
+      vec3 F = F0 + (1.0 - F0) * pow(1.0 - hdv, 5.0);
+      float k = (roughness+1.0); k = (k*k)/8.0;
+      float G = (ndv/(ndv*(1.0-k)+k)) * (ndl/(ndl*(1.0-k)+k));
+      vec3 washCol = vec3(0.45, 0.86, 1.0) * 11.0;
+      lit += (diffColor/3.14159 + (D*G*F)/(4.0*ndv*ndl+0.001)) * washCol * (0.25 + 0.75 * ndl) * atten;
+    }
+    vec3 R = reflect(-V, N);
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 5.0);
+    float stripKey = smoothstep(0.55 - roughness*0.4, 0.96, dot(R, normalize(vec3(-0.55, 0.78, 0.45))));
+    float stripRim = smoothstep(0.60 - roughness*0.4, 0.95, dot(R, normalize(vec3(0.72, 0.38, -0.58))));
+    float horizon = exp(-abs(R.y) * (5.5 - roughness * 3.5));
+    vec3 envSpec = (mix(vec3(0.05,0.08,0.13), vec3(0.28,0.36,0.48), smoothstep(-0.35,0.75,R.y))
+                 + vec3(1.15,1.12,1.05)*stripKey*(1.25-roughness*0.85)
+                 + vec3(0.45,0.72,1.15)*stripRim*(1.10-roughness*0.75)
+                 + vec3(0.22,0.30,0.42)*horizon*0.65) * uAmbientScale;
+    vec3 amb = mix(vec3(0.06,0.09,0.14), vec3(0.26,0.33,0.43), N.y*0.5+0.5) * uAmbientScale;
+    vec3 F_ibl = F0 + (max(vec3(1.0-roughness), F0) - F0) * fresnel;
+    lit += (diffColor * amb * 0.70 + F_ibl * envSpec * 1.15) * ao + emission;
+    fragColor = vec4(pow(aces(lit * 1.05), vec3(1.0/2.2)), 1.0);
+  }`;
+
+  // ---- WebGL1 Shaders (GLSL ES 1.00, 2x2 atlas, guarded OES_standard_derivatives) ----
+  const VS1 = `
+  precision highp float;
+  attribute vec3 aPos;
+  attribute vec3 aNorm;
+  attribute vec2 aUV;
+  attribute float aMat;
+  uniform mat4 uModel;
+  uniform mat4 uViewProj;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNorm;
+  varying vec2 vUV;
+  varying float vMat;
+  void main() {
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    vWorldPos = wp.xyz;
+    vWorldNorm = normalize(mat3(uModel[0].xyz, uModel[1].xyz, uModel[2].xyz) * aNorm);
+    vUV = aUV;
+    vMat = aMat;
+    gl_Position = uViewProj * wp;
+  }`;
+
+  function buildFS1(hasDeriv) {
+    return (hasDeriv ? '#extension GL_OES_standard_derivatives : enable\n' : '') + `
+  precision highp float;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNorm;
+  varying vec2 vUV;
+  varying float vMat;
+  uniform vec3 uCamPos;
+  uniform int uWireframe;
+  uniform float uEngineThrottle;
+  uniform float uNavRedBlink;
+  uniform float uNavTipBlink;
+  uniform float uAmbientScale;
+  uniform float uEmergency;
+  uniform float uTime;
+  uniform vec3 uLaunchPos;
+  uniform float uLaunchPower;
+  uniform sampler2D uBaseColor;
+  uniform sampler2D uNormalMap;
+  uniform sampler2D uORM;
+  ${hasDeriv ? `
+  vec3 perturbNormal(vec3 N, vec3 pos, vec2 uv, vec3 mapN) {
+    vec3 dp1 = dFdx(pos), dp2 = dFdy(pos);
+    vec2 duv1 = dFdx(uv), duv2 = dFdy(uv);
+    vec3 T = cross(dp2, N) * duv1.x + cross(N, dp1) * duv2.x;
+    vec3 B = cross(dp2, N) * duv1.y + cross(N, dp1) * duv2.y;
+    float invmax = inversesqrt(max(dot(T, T), dot(B, B)) + 1e-8);
+    return normalize(mat3(T * invmax, B * invmax, N) * mapN);
+  }` : `
+  vec3 perturbNormal(vec3 N, vec3 pos, vec2 uv, vec3 mapN) { return N; }`}
+  vec3 aces(vec3 x) { return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
+  vec3 evalDirLight(vec3 L, vec3 lc, vec3 N, vec3 V, vec3 F0, vec3 diffColor, float roughness, float a2) {
+    vec3 H = normalize(V + L);
+    float ndl = max(dot(N, L), 0.0), ndv = max(dot(N, V), 0.001), ndh = max(dot(N, H), 0.0), hdv = max(dot(H, V), 0.0);
+    float denom = ndh*ndh*(a2-1.0)+1.0, D = a2/(3.14159*denom*denom+1e-5);
+    vec3 F = F0 + (1.0 - F0) * pow(1.0 - hdv, 5.0);
+    float k = (roughness+1.0); k = (k*k)/8.0;
+    float G = (ndv/(ndv*(1.0-k)+k)) * (ndl/(ndl*(1.0-k)+k));
+    return (diffColor/3.14159 + (D*G*F)/(4.0*ndv*ndl+0.001)) * lc * ndl;
+  }
+
+  void main() {
+    if (uWireframe == 1) { gl_FragColor = vec4(0.42, 0.82, 1.0, 1.0); return; }
+    int m = int(vMat + 0.5);
+    vec3 N = normalize(vWorldNorm), V = normalize(uCamPos - vWorldPos);
+    vec3 baseColor; float ao = 1.0, roughness = 0.36, metallic = 0.72; vec3 emission = vec3(0.0);
+    if (m < 3) {
+      vec2 tileOff = (m == 0) ? vec2(0.0, 0.0) : ((m == 1) ? vec2(0.5, 0.0) : vec2(0.0, 0.5));
+      vec2 subUV = clamp(fract(vUV), 0.004, 0.996) * 0.5 + tileOff;
+      baseColor = pow(max(texture2D(uBaseColor, subUV).rgb, vec3(0.0)), vec3(2.2));
+      vec3 orm = texture2D(uORM, subUV).rgb;
+      ao = orm.r; roughness = max(0.14, orm.g); metallic = orm.b;
+      vec3 nMap = texture2D(uNormalMap, subUV).rgb * 2.0 - 1.0; nMap.xy *= 1.15;
+      N = perturbNormal(N, vWorldPos, vUV, normalize(nMap));
+    } else if (m == 3) {
+      baseColor = vec3(0.55, 0.86, 1.0); roughness = 0.14; metallic = 0.0;
+      emission = vec3(0.48, 0.84, 1.0) * 2.5;
+    } else if (m == 4) {
+      baseColor = vec3(1.0, 0.52, 0.08); roughness = 0.25; metallic = 0.0;
+      emission = vec3(1.0, 0.45, 0.05) * 2.6;
+    } else if (m == 5) {
+      baseColor = vec3(0.12, 0.52, 1.0); roughness = 0.15; metallic = 0.0;
+      emission = vec3(0.14, 0.55, 1.0) * 2.4;
+    } else if (m == 6) {
+      float th = 0.15 + uEngineThrottle * 1.45;
+      baseColor = vec3(0.05, 0.34, 0.96); roughness = 0.20; metallic = 0.0;
+      emission = vec3(0.06, 0.42, 1.0) * (1.8 * th);
+    } else if (m == 7) {
+      float th = 0.18 + uEngineThrottle * 1.95;
+      baseColor = vec3(0.72, 0.94, 1.0); roughness = 0.10; metallic = 0.0;
+      emission = vec3(0.62, 0.90, 1.0) * (2.6 * th);
+    } else if (m == 8) {
+      baseColor = vec3(0.45, 0.03, 0.02); roughness = 0.12; metallic = 0.0;
+      emission = vec3(1.0, 0.05, 0.03) * (0.35 + uNavRedBlink * 5.2);
+    } else if (m == 9) {
+      vec2 uv = vec2(fract(vUV.x), clamp(vUV.y, 0.0, 1.0));
+      float cellF = uv.x * 5.0;
+      int pane = int(floor(cellF));
+      vec2 puv = vec2(fract(cellF), uv.y);
+      float border = step(0.08, puv.x) * step(puv.x, 0.92) * step(0.10, puv.y) * step(puv.y, 0.90);
+      float backWall = smoothstep(0.12, 0.25, puv.x) * smoothstep(0.88, 0.75, puv.x) * smoothstep(0.15, 0.32, puv.y) * smoothstep(0.88, 0.72, puv.y);
+      float ceilingBar = smoothstep(0.76, 0.84, puv.y) * smoothstep(0.90, 0.84, puv.y) * smoothstep(0.18, 0.28, puv.x) * smoothstep(0.82, 0.72, puv.x);
+      float consoleMask = step(puv.y, 0.38) * step(0.24, puv.x) * step(puv.x, 0.76);
+      float screenGlow = smoothstep(0.26, 0.36, puv.y) * smoothstep(0.50, 0.40, puv.y) * step(0.32, puv.x) * step(puv.x, 0.68);
+      vec3 roomCol = vec3(0.02, 0.03, 0.05);
+      if (pane == 0) {
+        roomCol = vec3(1.00, 0.74, 0.44) * (0.45 * backWall + 1.35 * ceilingBar) * (1.0 - 0.55 * consoleMask);
+      } else if (pane == 1) {
+        roomCol = vec3(0.06, 0.11, 0.18) * backWall * 0.45 + vec3(0.18, 0.52, 0.88) * screenGlow * 0.45;
+      } else if (pane == 2) {
+        roomCol = vec3(0.72, 0.88, 1.00) * (0.55 * backWall + 1.45 * ceilingBar) + vec3(0.25, 0.68, 1.0) * screenGlow * 0.85;
+      } else if (pane == 3) {
+        roomCol = vec3(0.96, 0.68, 0.38) * (0.30 * backWall + 0.85 * ceilingBar) * (1.0 - 0.45 * consoleMask);
+      } else {
+        roomCol = vec3(0.68, 0.82, 0.96) * (0.32 * backWall + 0.75 * ceilingBar) * smoothstep(0.10, 0.65, puv.x);
+      }
+      if (uEmergency > 0.5) {
+        float ep = 0.55 + 0.45 * sin(uTime * 4.2 + float(pane));
+        roomCol = vec3(1.0, 0.22, 0.08) * (length(roomCol) * 0.95 + 0.18 * backWall) * ep;
+      }
+      baseColor = mix(vec3(0.04, 0.05, 0.06), vec3(0.02, 0.04, 0.07), border);
+      roughness = mix(0.42, 0.065, border);
+      metallic = mix(0.78, 0.08, border);
+      emission = roomCol * border * 0.92;
+    } else if (m == 10) {
+      vec2 uv = clamp(vUV, 0.0, 1.0);
+      float paneMask = smoothstep(0.04, 0.09, uv.y) * smoothstep(0.96, 0.91, uv.y);
+      float rib = 0.5 + 0.5 * cos(uv.x * 7.0 * 6.28318);
+      float ceilingGlow = smoothstep(0.78, 0.87, uv.y) * smoothstep(0.93, 0.87, uv.y);
+      float consoleBand = smoothstep(0.08, 0.18, uv.y) * smoothstep(0.42, 0.24, uv.y);
+      float consoleSegs = smoothstep(0.25, 0.55, sin(uv.x * 46.0) * 0.5 + 0.5);
+      float consoleDots = smoothstep(0.65, 0.85, sin(uv.x * 110.0) * cos(uv.y * 28.0));
+      float holo = exp(-pow((uv.x - 0.50) * 9.5, 2.0) - pow((uv.y - 0.44) * 5.8, 2.0));
+      vec3 bridgeGlow = vec3(0.03, 0.14, 0.36) * (0.36 + 0.22 * (1.0 - uv.y)) * (0.76 + 0.24 * rib)
+                      + vec3(0.10, 0.44, 0.88) * consoleBand * (0.35 + 0.65 * consoleSegs)
+                      + vec3(0.32, 0.78, 1.00) * consoleBand * consoleDots * 0.65
+                      + vec3(0.22, 0.68, 1.00) * holo * 0.85
+                      + vec3(0.08, 0.26, 0.56) * ceilingGlow * 0.32;
+      if (uEmergency > 0.5) {
+        float ep = 0.60 + 0.40 * sin(uTime * 4.2);
+        bridgeGlow = vec3(1.0, 0.16, 0.08) * (0.40 + 0.90 * consoleBand + 0.80 * holo) * ep;
+      }
+      baseColor = vec3(0.015, 0.045, 0.11);
+      roughness = 0.05;
+      metallic = 0.12;
+      emission = bridgeGlow * paneMask * 1.05;
+    } else if (m == 11) {
+      vec2 uv = clamp(vUV, 0.0, 1.0);
+      float segF = uv.x * 3.0;
+      vec2 luv = vec2(fract(segF), uv.y);
+      float cell = smoothstep(0.09, 0.16, luv.x) * smoothstep(0.91, 0.84, luv.x) * smoothstep(0.14, 0.24, luv.y) * smoothstep(0.86, 0.76, luv.y);
+      vec2 d = (luv - vec2(0.5, 0.5)) * vec2(1.4, 1.8);
+      float r = length(d);
+      float fresnelRing = 0.84 + 0.16 * cos(r * 22.0);
+      float core = exp(-r * r * 2.2);
+      baseColor = mix(vec3(0.05, 0.06, 0.08), vec3(0.75, 0.88, 0.98), cell);
+      roughness = mix(0.38, 0.055, cell);
+      metallic = mix(0.82, 0.05, cell);
+      emission = vec3(0.76, 0.90, 1.00) * cell * (0.85 + 1.45 * core) * fresnelRing * 1.45;
+    } else if (m == 12) {
+      baseColor = vec3(0.45, 0.03, 0.02); roughness = 0.10; metallic = 0.0;
+      emission = vec3(1.0, 0.08, 0.04) * (1.2 + uNavTipBlink * 3.2);
+    } else {
+      baseColor = vec3(0.02, 0.45, 0.10); roughness = 0.10; metallic = 0.0;
+      emission = vec3(0.06, 1.0, 0.24) * (1.2 + uNavTipBlink * 3.2);
+    }
+
+    vec3 F0 = mix(vec3(0.04), baseColor, metallic), diffColor = baseColor * (1.0 - metallic);
+    float a = roughness*roughness, a2 = a*a;
+    vec3 lit = evalDirLight(normalize(vec3(-0.62,0.88,0.68)), vec3(1.0,0.98,0.95)*(2.85*uAmbientScale), N, V, F0, diffColor, roughness, a2)
+             + evalDirLight(normalize(vec3(0.78,0.38,-0.55)), vec3(0.65,0.82,1.0)*(1.35*uAmbientScale), N, V, F0, diffColor, roughness, a2)
+             + evalDirLight(normalize(vec3(0.1,-0.85,0.4)), vec3(0.58,0.75,0.98)*(0.65*uAmbientScale), N, V, F0, diffColor, roughness, a2);
+    if (uLaunchPower > 0.001) {
+      vec3 lp = uLaunchPos - vWorldPos;
+      float ld = length(lp);
+      vec3 Ll = lp / max(ld, 1e-4);
+      float atten = uLaunchPower / (1.0 + ld * ld * 220.0);
+      vec3 Hl = normalize(V + Ll);
+      float ndl = max(dot(N, Ll), 0.0), ndv = max(dot(N, V), 0.001), ndh = max(dot(N, Hl), 0.0), hdv = max(dot(Hl, V), 0.0);
+      float denom = ndh*ndh*(a2-1.0)+1.0, D = a2/(3.14159*denom*denom+1e-5);
+      vec3 F = F0 + (1.0 - F0) * pow(1.0 - hdv, 5.0);
+      float k = (roughness+1.0); k = (k*k)/8.0;
+      float G = (ndv/(ndv*(1.0-k)+k)) * (ndl/(ndl*(1.0-k)+k));
+      vec3 washCol = vec3(0.45, 0.86, 1.0) * 11.0;
+      lit += (diffColor/3.14159 + (D*G*F)/(4.0*ndv*ndl+0.001)) * washCol * (0.25 + 0.75 * ndl) * atten;
+    }
+    vec3 R = reflect(-V, N);
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 5.0);
+    float stripKey = smoothstep(0.55 - roughness*0.4, 0.96, dot(R, normalize(vec3(-0.55, 0.78, 0.45))));
+    float stripRim = smoothstep(0.60 - roughness*0.4, 0.95, dot(R, normalize(vec3(0.72, 0.38, -0.58))));
+    float horizon = exp(-abs(R.y) * (5.5 - roughness * 3.5));
+    vec3 envSpec = (mix(vec3(0.05,0.08,0.13), vec3(0.28,0.36,0.48), smoothstep(-0.35,0.75,R.y))
+                 + vec3(1.15,1.12,1.05)*stripKey*(1.25-roughness*0.85)
+                 + vec3(0.45,0.72,1.15)*stripRim*(1.10-roughness*0.75)
+                 + vec3(0.22,0.30,0.42)*horizon*0.65) * uAmbientScale;
+    vec3 amb = mix(vec3(0.06,0.09,0.14), vec3(0.26,0.33,0.43), N.y*0.5+0.5) * uAmbientScale;
+    vec3 F_ibl = F0 + (max(vec3(1.0-roughness), F0) - F0) * fresnel;
+    lit += (diffColor * amb * 0.70 + F_ibl * envSpec * 1.15) * ao + emission;
+    gl_FragColor = vec4(pow(aces(lit * 1.05), vec3(1.0/2.2)), 1.0);
+  }`;
+  }
+
+  const VFX_VS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos;
+  layout(location=1) in vec2 aUV;
+  layout(location=2) in vec4 aCol;
+  layout(location=3) in float aMode;
+  uniform mat4 uViewProj;
+  out vec2 vUV;
+  out vec4 vCol;
+  flat out int vMode;
+  void main() {
+    vUV = aUV; vCol = aCol; vMode = int(aMode + 0.5);
+    gl_Position = uViewProj * vec4(aPos, 1.0);
+  }`;
+
+  const VFX_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUV;
+  in vec4 vCol;
+  flat in int vMode;
+  out vec4 fragColor;
+  void main() {
+    float alpha = 0.0;
+    vec3 col = vCol.rgb;
+    if (vMode == 0) {
+      float d = length(vUV * 2.0 - 1.0);
+      float core = exp(-d * d * 9.0);
+      float halo = pow(max(0.0, 1.0 - d), 2.4) * 0.65;
+      alpha = (core + halo) * vCol.a;
+      col = mix(col, vec3(0.95, 0.99, 1.0), core * 0.78);
+    } else if (vMode == 1) {
+      float d = length(vUV * 2.0 - 1.0);
+      float ring = exp(-pow((d - 0.68) * 6.5, 2.0));
+      float inner = exp(-d * d * 4.5) * 0.55;
+      float edgeFade = smoothstep(1.0, 0.78, d);
+      alpha = (ring + inner) * edgeFade * vCol.a;
+      col = mix(col, vec3(0.92, 0.98, 1.0), ring * 0.55);
+    } else if (vMode == 2) {
+      float crossX = exp(-pow((vUV.x * 2.0 - 1.0) * 2.3, 2.0));
+      float along = smoothstep(0.0, 0.10, vUV.y) * smoothstep(1.0, 0.12, vUV.y);
+      alpha = crossX * along * vCol.a;
+      col = mix(col, vec3(0.95, 0.99, 1.0), pow(crossX, 2.2) * (1.0 - vUV.y * 0.55) * 0.78);
+    } else {
+      float d = abs(vUV.x * 2.0 - 1.0);
+      float core = exp(-d * d * 11.0);
+      float glow = pow(max(0.0, 1.0 - d), 1.9) * 0.65;
+      float tailFade = pow(max(0.0, 1.0 - vUV.y), 1.35);
+      alpha = (core + glow) * tailFade * vCol.a;
+      vec3 blueMid = vec3(0.14, 0.62, 1.0);
+      vec3 iceCore = vec3(0.92, 0.98, 1.0);
+      col = mix(blueMid, iceCore, clamp(core * 0.85 + (1.0 - vUV.y) * 0.45, 0.0, 1.0));
+    }
+    if (alpha < 0.004) discard;
+    fragColor = vec4(col * alpha, alpha);
+  }`;
+
+  const VFX_VS1 = `
+  attribute vec3 aPos;
+  attribute vec2 aUV;
+  attribute vec4 aCol;
+  attribute float aMode;
+  uniform mat4 uViewProj;
+  varying vec2 vUV;
+  varying vec4 vCol;
+  varying float vMode;
+  void main() {
+    vUV = aUV; vCol = aCol; vMode = aMode;
+    gl_Position = uViewProj * vec4(aPos, 1.0);
+  }`;
+
+  const VFX_FS1 = `
+  precision highp float;
+  varying vec2 vUV;
+  varying vec4 vCol;
+  varying float vMode;
+  void main() {
+    float alpha = 0.0;
+    vec3 col = vCol.rgb;
+    if (vMode < 0.5) {
+      float d = length(vUV * 2.0 - 1.0);
+      float core = exp(-d * d * 9.0);
+      float halo = pow(max(0.0, 1.0 - d), 2.4) * 0.65;
+      alpha = (core + halo) * vCol.a;
+      col = mix(col, vec3(0.95, 0.99, 1.0), core * 0.78);
+    } else if (vMode < 1.5) {
+      float d = length(vUV * 2.0 - 1.0);
+      float ring = exp(-pow((d - 0.68) * 6.5, 2.0));
+      float inner = exp(-d * d * 4.5) * 0.55;
+      float edgeFade = smoothstep(1.0, 0.78, d);
+      alpha = (ring + inner) * edgeFade * vCol.a;
+      col = mix(col, vec3(0.92, 0.98, 1.0), ring * 0.55);
+    } else if (vMode < 2.5) {
+      float cross = exp(-pow((vUV.x * 2.0 - 1.0) * 2.3, 2.0));
+      float along = smoothstep(0.0, 0.10, vUV.y) * smoothstep(1.0, 0.12, vUV.y);
+      alpha = cross * along * vCol.a;
+      col = mix(col, vec3(0.95, 0.99, 1.0), pow(cross, 2.2) * (1.0 - vUV.y * 0.55) * 0.78);
+    } else {
+      float d = abs(vUV.x * 2.0 - 1.0);
+      float core = exp(-d * d * 11.0);
+      float glow = pow(max(0.0, 1.0 - d), 1.9) * 0.65;
+      float tailFade = pow(max(0.0, 1.0 - vUV.y), 1.35);
+      alpha = (core + glow) * tailFade * vCol.a;
+      vec3 blueMid = vec3(0.14, 0.62, 1.0);
+      vec3 iceCore = vec3(0.92, 0.98, 1.0);
+      col = mix(blueMid, iceCore, clamp(core * 0.85 + (1.0 - vUV.y) * 0.45, 0.0, 1.0));
+    }
+    if (alpha < 0.004) discard;
+    gl_FragColor = vec4(col * alpha, alpha);
+  }`;
+
+  function compile(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'Shader compile failed');
+    return s;
+  }
+  function linkProg(vsSrc, fsSrc, attribs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc));
+    attribs.forEach((name, idx) => gl.bindAttribLocation(p, idx, name));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'Program link failed');
+    return p;
+  }
+
+  let prog = null, vfxProg = null, vfxVao = null, vfxVbo = null, pbrTex = null, vaoExt = null, texTarget = 0;
+  let uModel, uViewProj, uCamPos, uWireframe, uEngineThrottle, uNavRedBlink, uNavTipBlink, uAmbientScale, uEmergency, uTime, uLaunchPos, uLaunchPower, uVfxVP;
+  const MAIN_STRIDE = 9 * 4;
+  const VFX_STRIDE = 10 * 4; // x,y,z, u,v, r,g,b,a, mode
+
+  function setMainAttribs() {
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, MAIN_STRIDE, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, MAIN_STRIDE, 12);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, MAIN_STRIDE, 24);
+    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, MAIN_STRIDE, 32);
+  }
+  function setVfxAttribs() {
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, VFX_STRIDE, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, VFX_STRIDE, 12);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, VFX_STRIDE, 20);
+    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, VFX_STRIDE, 36);
+  }
+  function createVAO() {
+    if (isGL2) return gl.createVertexArray();
+    return vaoExt ? vaoExt.createVertexArrayOES() : null;
+  }
+  function bindVAO(vao) {
+    if (isGL2) gl.bindVertexArray(vao);
+    else if (vaoExt) vaoExt.bindVertexArrayOES(vao);
+  }
+  function bindMainMesh(mesh) {
+    if (mesh.vao) {
+      bindVAO(mesh.vao);
+    } else {
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
+      setMainAttribs();
+    }
+  }
+  function bindVfxMesh() {
+    if (vfxVao) {
+      bindVAO(vfxVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vfxVbo);
+    } else {
+      gl.bindBuffer(gl.ARRAY_BUFFER, vfxVbo);
+      setVfxAttribs();
+    }
+  }
+
+  if (gl) {
+    try {
+      const derivExt = !isGL2 ? gl.getExtension('OES_standard_derivatives') : null;
+      vaoExt = !isGL2 ? gl.getExtension('OES_vertex_array_object') : null;
+      texTarget = isGL2 ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D;
+      prog = linkProg(
+        isGL2 ? VS : VS1,
+        isGL2 ? FS : buildFS1(!!derivExt),
+        ['aPos', 'aNorm', 'aUV', 'aMat']
+      );
+      uModel = gl.getUniformLocation(prog, 'uModel');
+      uViewProj = gl.getUniformLocation(prog, 'uViewProj');
+      uCamPos = gl.getUniformLocation(prog, 'uCamPos');
+      uWireframe = gl.getUniformLocation(prog, 'uWireframe');
+      uEngineThrottle = gl.getUniformLocation(prog, 'uEngineThrottle');
+      uNavRedBlink = gl.getUniformLocation(prog, 'uNavRedBlink');
+      uNavTipBlink = gl.getUniformLocation(prog, 'uNavTipBlink');
+      uAmbientScale = gl.getUniformLocation(prog, 'uAmbientScale');
+      uEmergency = gl.getUniformLocation(prog, 'uEmergency');
+      uTime = gl.getUniformLocation(prog, 'uTime');
+      uLaunchPos = gl.getUniformLocation(prog, 'uLaunchPos');
+      uLaunchPower = gl.getUniformLocation(prog, 'uLaunchPower');
+
+      vfxProg = linkProg(isGL2 ? VFX_VS : VFX_VS1, isGL2 ? VFX_FS : VFX_FS1, ['aPos', 'aUV', 'aCol', 'aMode']);
+      uVfxVP = gl.getUniformLocation(vfxProg, 'uViewProj');
+      vfxVao = createVAO();
+      vfxVbo = gl.createBuffer();
+      if (vfxVao) bindVAO(vfxVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vfxVbo);
+      setVfxAttribs();
+      if (vfxVao) bindVAO(null);
+
+      const texN = (isMobile || !isGL2) ? 512 : 1024;
+      pbrTex = buildPBRTextures(texN);
+      gl.useProgram(prog);
+      gl.uniform1i(gl.getUniformLocation(prog, 'uBaseColor'), 0);
+      gl.uniform1i(gl.getUniformLocation(prog, 'uNormalMap'), 1);
+      gl.uniform1i(gl.getUniformLocation(prog, 'uORM'), 2);
+    } catch (e) {
+      console.warn('WebGL initialization failed, falling back to Canvas2D:', e);
+      replaceCanvasFor2D();
+    }
+  }
+
+  const b2g = (x, y, z) => [x, z, -y];
+
+  class MeshBuilder {
+    constructor(uvScale = 4.5) { this.data = []; this.posTris = []; this.tris = 0; this.uvScale = uvScale; }
+    _uv(p, nx, ny, nz) {
+      const ax=Math.abs(nx), ay=Math.abs(ny), az=Math.abs(nz), s=this.uvScale;
+      if (ay >= ax && ay >= az) return [p[2]*s, p[0]*s];
+      if (ax >= az) return [p[2]*s, p[1]*s];
+      return [p[0]*s, p[1]*s];
+    }
+    pushTri(a, b, c, mat) {
+      const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2], vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2];
+      let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx, nl=Math.hypot(nx,ny,nz)||1; nx/=nl; ny/=nl; nz/=nl;
+      const ua=this._uv(a,nx,ny,nz), ub=this._uv(b,nx,ny,nz), uc=this._uv(c,nx,ny,nz);
+      this.data.push(a[0],a[1],a[2],nx,ny,nz,ua[0],ua[1],mat, b[0],b[1],b[2],nx,ny,nz,ub[0],ub[1],mat, c[0],c[1],c[2],nx,ny,nz,uc[0],uc[1],mat);
+      this.posTris.push(a, b, c); this.tris++;
+    }
+    pushQuad(a, b, c, d, mat) { this.pushTri(a, b, c, mat); this.pushTri(a, c, d, mat); }
+    pushSmoothTri(a, na, ua, b, nb, ub, c, nc, uc, mat) {
+      this.data.push(
+        a[0],a[1],a[2],na[0],na[1],na[2],ua[0],ua[1],mat,
+        b[0],b[1],b[2],nb[0],nb[1],nb[2],ub[0],ub[1],mat,
+        c[0],c[1],c[2],nc[0],nc[1],nc[2],uc[0],uc[1],mat
+      );
+      this.posTris.push(a, b, c); this.tris++;
+    }
+    pushSmoothQuad(a, na, ua, b, nb, ub, c, nc, uc, d, nd, ud, mat) {
+      this.pushSmoothTri(a, na, ua, b, nb, ub, c, nc, uc, mat);
+      this.pushSmoothTri(a, na, ua, c, nc, uc, d, nd, ud, mat);
+    }
+    pushUVQuad(a, b, c, d, ua, ub, uc, ud, mat) {
+      const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2], vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2];
+      let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+      const l=Math.hypot(nx,ny,nz)||1; const n=[nx/l, ny/l, nz/l];
+      this.pushSmoothQuad(a, n, ua, b, n, ub, c, n, uc, d, n, ud, mat);
+    }
+    addSolidQuadBox(bl, br, tr, tl, nDir, depth, mat) {
+      const nl = Math.hypot(nDir[0], nDir[1], nDir[2]) || 1;
+      const dx = (nDir[0]/nl)*depth, dy = (nDir[1]/nl)*depth, dz = (nDir[2]/nl)*depth;
+      const f = [bl, br, tr, tl].map(p => b2g(p[0], p[1], p[2]));
+      const b = [bl, br, tr, tl].map(p => b2g(p[0]+dx, p[1]+dy, p[2]+dz));
+      const pts = [...f, ...b];
+      const e1 = [f[1][0]-f[0][0], f[1][1]-f[0][1], f[1][2]-f[0][2]];
+      const e2 = [f[3][0]-f[0][0], f[3][1]-f[0][1], f[3][2]-f[0][2]];
+      const cn = [e1[1]*e2[2]-e1[2]*e2[1], e1[2]*e2[0]-e1[0]*e2[2], e1[0]*e2[1]-e1[1]*e2[0]];
+      const ex = [b[0][0]-f[0][0], b[0][1]-f[0][1], b[0][2]-f[0][2]];
+      const flip = (cn[0]*ex[0] + cn[1]*ex[1] + cn[2]*ex[2]) > 0;
+      const quads = [[0,1,2,3],[7,6,5,4],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]];
+      for (const [i,j,k,l] of quads) {
+        if (flip) this.pushQuad(pts[l], pts[k], pts[j], pts[i], mat);
+        else      this.pushQuad(pts[i], pts[j], pts[k], pts[l], mat);
+      }
+    }
+    addBox(sx, sy, sz, cx, cy, cz, mat, rotX=0, rotY=0, rotZ=0) {
+      const hx=sx*0.5, hy=sy*0.5, hz=sz*0.5;
+      const pts = [[-hx,-hy,-hz],[hx,-hy,-hz],[hx,hy,-hz],[-hx,hy,-hz],[-hx,-hy,hz],[hx,-hy,hz],[hx,hy,hz],[-hx,hy,hz]].map(([x,y,z]) => {
+        if (rotX) { const c=Math.cos(rotX),s=Math.sin(rotX), y1=y*c-z*s, z1=y*s+z*c; y=y1; z=z1; }
+        if (rotY) { const c=Math.cos(rotY),s=Math.sin(rotY), x1=x*c+z*s, z1=-x*s+z*c; x=x1; z=z1; }
+        if (rotZ) { const c=Math.cos(rotZ),s=Math.sin(rotZ), x1=x*c-y*s, y1=x*s+y*c; x=x1; y=y1; }
+        return b2g(x+cx, y+cy, z+cz);
+      });
+      for (const [i,j,k,l] of [[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]]) this.pushQuad(pts[i], pts[j], pts[k], pts[l], mat);
+    }
+    addPrismTaper(x0, x1, y0, y1, z0, z1, tsx, tsy, mat) {
+      const cx=(x0+x1)*0.5, cy=(y0+y1)*0.5, hx=(x1-x0)*0.5, hy=(y1-y0)*0.5, thx=hx*tsx, thy=hy*tsy;
+      const pts = [[cx-hx,cy-hy,z0],[cx+hx,cy-hy,z0],[cx+hx,cy+hy,z0],[cx-hx,cy+hy,z0],[cx-thx,cy-thy,z1],[cx+thx,cy-thy,z1],[cx+thx,cy+thy,z1],[cx-thx,cy+thy,z1]].map(([x,y,z]) => b2g(x,y,z));
+      for (const [i,j,k,l] of [[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]]) this.pushQuad(pts[i], pts[j], pts[k], pts[l], mat);
+    }
+    addPolyLayers(layers, mat) {
+      const rings = layers.map(([z, pts]) => pts.map(([x,y]) => b2g(x,y,z)));
+      const n = rings[0].length;
+      for (let i=0; i<rings.length-1; i++) for (let j=0; j<n; j++) this.pushQuad(rings[i][j], rings[i][(j+1)%n], rings[i+1][(j+1)%n], rings[i+1][j], mat);
+      const top = rings[rings.length-1], bot = rings[0];
+      const ct = top.reduce((a,p)=>[a[0]+p[0]/n,a[1]+p[1]/n,a[2]+p[2]/n],[0,0,0]);
+      const cb = bot.reduce((a,p)=>[a[0]+p[0]/n,a[1]+p[1]/n,a[2]+p[2]/n],[0,0,0]);
+      for (let j=0; j<n; j++) { const jn=(j+1)%n; this.pushTri(cb,bot[jn],bot[j],mat); this.pushTri(ct,top[j],top[jn],mat); }
+    }
+    addCylinder(r1, r2, depth, segs, cx, cy, cz, mat, axis='Z') {
+      const half = depth*0.5, ring1=[], ring2=[];
+      for (let i=0; i<segs; i++) {
+        const a=(i/segs)*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a);
+        if (axis==='Z') { ring1.push(b2g(cx+r1*ca, cy+r1*sa, cz-half)); ring2.push(b2g(cx+r2*ca, cy+r2*sa, cz+half)); }
+        else { ring1.push(b2g(cx+r1*ca, cy-half, cz+r1*sa)); ring2.push(b2g(cx+r2*ca, cy+half, cz+r2*sa)); }
+      }
+      const c1 = axis==='Z' ? b2g(cx,cy,cz-half) : b2g(cx,cy-half,cz);
+      const c2 = axis==='Z' ? b2g(cx,cy,cz+half) : b2g(cx,cy+half,cz);
+      for (let i=0; i<segs; i++) {
+        const j=(i+1)%segs;
+        if (axis==='Z') { this.pushQuad(ring1[i],ring1[j],ring2[j],ring2[i],mat); this.pushTri(c1,ring1[j],ring1[i],mat); this.pushTri(c2,ring2[i],ring2[j],mat); }
+        else { this.pushQuad(ring1[i],ring2[i],ring2[j],ring1[j],mat); this.pushTri(c1,ring1[i],ring1[j],mat); this.pushTri(c2,ring2[j],ring2[i],mat); }
+      }
+    }
+    addLoft(stations, xOffset, mat, capMat=mat, skipTopRange=null, capAft=true, skipBottomRange=null, skipFlankIndices=null, capFront=true) {
+      const rings = stations.map(([y, hw, zb, zt, cw]) => {
+        const zmb=zb+(zt-zb)*0.28, zmt=zb+(zt-zb)*0.76;
+        return [[xOffset-hw*cw,y,zt],[xOffset+hw*cw,y,zt],[xOffset+hw,y,zmt],[xOffset+hw,y,zmb],[xOffset+hw*cw,y,zb],[xOffset-hw*cw,y,zb],[xOffset-hw,y,zmb],[xOffset-hw,y,zmt]].map(([x,yy,z]) => b2g(x,yy,z));
+      });
+      for (let i=0; i<rings.length-1; i++) {
+        for (let j=0; j<8; j++) {
+          if (j===0 && skipTopRange && i>=skipTopRange[0] && i<=skipTopRange[1]) continue;
+          if (j===4 && skipBottomRange && i>=skipBottomRange[0] && i<=skipBottomRange[1]) continue;
+          if ((j===2 || j===6) && skipFlankIndices && skipFlankIndices.includes(i)) continue;
+          this.pushQuad(rings[i][j], rings[i][(j+1)%8], rings[i+1][(j+1)%8], rings[i+1][j], mat);
+        }
+      }
+      const c0=b2g(xOffset,stations[0][0],(stations[0][2]+stations[0][3])*0.5), cn=b2g(xOffset,stations[stations.length-1][0],(stations[stations.length-1][2]+stations[stations.length-1][3])*0.5);
+      for (let j=0; j<8; j++) {
+        const jn=(j+1)%8;
+        if (capFront) this.pushTri(c0,rings[0][jn],rings[0][j],capMat);
+        if (capAft) this.pushTri(cn,rings[rings.length-1][j],rings[rings.length-1][jn],capMat);
+      }
+    }
+    upload() {
+      const f32 = new Float32Array(this.data);
+      if (rendererMode === 'canvas2d') {
+        return { swData: f32, count: this.tris * 3, tris: this.tris, posTris: this.posTris };
+      }
+      const vao = createVAO();
+      if (vao) bindVAO(vao);
+      const vbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, f32, gl.STATIC_DRAW);
+      setMainAttribs();
+      if (vao) bindVAO(null);
+      return { vao, vbo, count: this.tris * 3, tris: this.tris, posTris: this.posTris };
+    }
+  }
+
+  class Node {
+    constructor(name, mesh=null, pos=[0,0,0], rot=[0,0,0]) {
+      this.name = name; this.mesh = mesh; this.pos = [...pos]; this.rot = [...rot];
+      this.children = []; this.world = M4.ident();
+    }
+    add(ch) { this.children.push(ch); return ch; }
+    update(parentMat) {
+      let local = M4.translate(this.pos[0], this.pos[1], this.pos[2]);
+      if (this.rot[1]) local = M4.mul(local, M4.rotY(this.rot[1]));
+      if (this.rot[0]) local = M4.mul(local, M4.rotX(this.rot[0]));
+      if (this.rot[2]) local = M4.mul(local, M4.rotZ(this.rot[2]));
+      this.world = parentMat ? M4.mul(parentMat, local) : local;
+      for (const ch of this.children) ch.update(this.world);
+    }
+    draw(wire) {
+      if (this.mesh && gl) {
+        gl.uniformMatrix4fv(uModel, false, this.world);
+        bindMainMesh(this.mesh);
+        gl.drawArrays(wire ? gl.LINES : gl.TRIANGLES, 0, this.mesh.count);
+      }
+      for (const ch of this.children) ch.draw(wire);
+    }
+    collectMeshes(out) { if (this.mesh) out.push(this); for (const ch of this.children) ch.collectMeshes(out); }
+  }
+
+  const shipRoot = new Node('SHIP_ROOT');
+  let totalTris = 0;
+
+  // Exact planar forward dorsal & ventral bow deck helpers: y in [-0.305, -0.165] (Blender) -> z in [0.165, 0.305] (glTF)
+  const FWD_SLOPE = (0.0372 - 0.0250) / (-0.165 - (-0.305));
+  const FWD_PITCH_GLTF = Math.atan(FWD_SLOPE); // Positive rotX tilts +Z downward along dorsal deck!
+  const fwdDeckZ = (y) => 0.0250 + (y - (-0.305)) * FWD_SLOPE;
+  const FWD_VENTRAL_SLOPE = (-0.0290 - (-0.0200)) / (-0.165 - (-0.305));
+  const FWD_VENTRAL_PITCH_GLTF = Math.atan(FWD_VENTRAL_SLOPE); // Negative rotX with rotZ=PI aligns flush to ventral bow slope!
+  const fwdVentralZ = (y) => -0.0200 + (y - (-0.305)) * FWD_VENTRAL_SLOPE;
+  const fwdDeckHalfW = (y) => {
+    const t = (y - (-0.305)) / (-0.165 - (-0.305));
+    return 0.0320 * 0.74 * (1 - t) + 0.0475 * 0.76 * t;
+  };
+
+  // =========================================================================
+  // 1. SLEEK, CONTINUOUS WEDGE-FREE CONFEDERATION CRUISER HULL (with REAL Carved VLS Cutouts!)
+  // =========================================================================
+  const hullBM = new MeshBuilder(4.2);
+  const CENTRAL_STATIONS = [
+    [-0.500, 0.0016, -0.0085, -0.0045, 0.52], [-0.470, 0.0078, -0.0115,  0.0015, 0.66],
+    [-0.425, 0.0155, -0.0135,  0.0095, 0.70], [-0.365, 0.0245, -0.0165,  0.0180, 0.72],
+    [-0.305, 0.0320, -0.0200,  0.0250, 0.74], [-0.235, 0.0395, -0.0245,  0.0311, 0.75],
+    [-0.165, 0.0475, -0.0290,  0.0372, 0.76], [-0.085, 0.0565, -0.0330,  0.0400, 0.76],
+    [ 0.010, 0.0645, -0.0360,  0.0420, 0.76], [ 0.110, 0.0680, -0.0380,  0.0430, 0.76],
+    [ 0.220, 0.0640, -0.0380,  0.0430, 0.76], [ 0.320, 0.0560, -0.0310,  0.0410, 0.75],
+    [ 0.415, 0.0450, -0.0200,  0.0340, 0.73], [ 0.474, 0.0400, -0.0140,  0.0210, 0.70],
+  ];
+  const HULL_WINDOW_BANKS = [
+    [7, -0.059, -0.021, 0.0045, 0.0135, 0.00],
+    [8,  0.030,  0.070, 0.0065, 0.0155, 0.20],
+    [9,  0.155,  0.195, 0.0065, 0.0155, 0.60],
+  ];
+  hullBM.addLoft(CENTRAL_STATIONS, 0, 0, 0, [4, 5], false, [4, 5], [7, 8, 9], true);
+
+  // Pure-quad hull flank framing strips AROUND the 6 carved recessed observation window cutouts!
+  {
+    const interpSt = (idx, y) => {
+      const s0 = CENTRAL_STATIONS[idx], s1 = CENTRAL_STATIONS[idx+1];
+      const t = (y - s0[0]) / (s1[0] - s0[0]);
+      const hw = s0[1] + (s1[1]-s0[1])*t, zb = s0[2] + (s1[2]-s0[2])*t, zt = s0[3] + (s1[3]-s0[3])*t;
+      return [hw, zb + (zt-zb)*0.28, zb + (zt-zb)*0.76];
+    };
+    const emitFlank = (sx, ya, yb, za0, za1, zb0, zb1, hwA, hwB) => {
+      const p00=b2g(sx*hwA,ya,za0), p10=b2g(sx*hwB,yb,zb0), p11=b2g(sx*hwB,yb,zb1), p01=b2g(sx*hwA,ya,za1);
+      if (sx > 0) hullBM.pushQuad(p00, p10, p11, p01, 0);
+      else        hullBM.pushQuad(p10, p00, p01, p11, 0);
+    };
+    for (const [idx, wy0, wy1, wz0, wz1] of HULL_WINDOW_BANKS) {
+      const ys0 = CENTRAL_STATIONS[idx][0], ys1 = CENTRAL_STATIONS[idx+1][0];
+      const [hA, bA, tA] = interpSt(idx, ys0), [h0, b0, t0] = interpSt(idx, wy0);
+      const [h1, b1, t1] = interpSt(idx, wy1), [hB, bB, tB] = interpSt(idx, ys1);
+      for (const sx of [-1, 1]) {
+        emitFlank(sx, ys0, wy0, bA, tA, b0, t0, hA, h0);
+        emitFlank(sx, wy1, ys1, b1, t1, bB, tB, h1, hB);
+        emitFlank(sx, wy0, wy1, wz1, t0, wz1, t1, h0, h1);
+        emitFlank(sx, wy0, wy1, b0, wz0, b1, wz0, h0, h1);
+      }
+    }
+  }
+
+  // Emit exact forward dorsal deck strips AROUND the 4 dorsal VLS bays + ventral bow strips AROUND MISSILE_BAY_05!
+  {
+    const pushDeckQuad = (x0a, x1a, y0, x0b, x1b, y1) => {
+      const z0 = fwdDeckZ(y0), z1 = fwdDeckZ(y1);
+      hullBM.pushQuad(b2g(x0a, y0, z0), b2g(x1a, y0, z0), b2g(x1b, y1, z1), b2g(x0b, y1, z1), 0);
+    };
+    const wA = fwdDeckHalfW(-0.305), wB = fwdDeckHalfW(-0.280), wC = fwdDeckHalfW(-0.244);
+    const wD = fwdDeckHalfW(-0.218), wE = fwdDeckHalfW(-0.178), wF = fwdDeckHalfW(-0.165);
+    pushDeckQuad(-wA, wA, -0.305, -wB, wB, -0.280);
+    pushDeckQuad(-wB, -0.0203, -0.280, -wC, -0.0203, -0.244);
+    pushDeckQuad(-0.0061, 0.0061, -0.280, -0.0061, 0.0061, -0.244);
+    pushDeckQuad( 0.0203, wB, -0.280,  0.0203, wC, -0.244);
+    pushDeckQuad(-wC, wC, -0.244, -wD, wD, -0.218);
+    pushDeckQuad(-wD, -0.0245, -0.218, -wE, -0.0245, -0.178);
+    pushDeckQuad(-0.0085, 0.0085, -0.218, -0.0085, 0.0085, -0.178);
+    pushDeckQuad( 0.0245, wD, -0.218,  0.0245, wE, -0.178);
+    pushDeckQuad(-wE, wE, -0.178, -wF, wF, -0.165);
+
+    const pushVentralQuad = (x0a, x1a, y0, x0b, x1b, y1) => {
+      const z0 = fwdVentralZ(y0), z1 = fwdVentralZ(y1);
+      hullBM.pushQuad(b2g(x1a, y0, z0), b2g(x0a, y0, z0), b2g(x0b, y1, z1), b2g(x1b, y1, z1), 0);
+    };
+    const wV1 = fwdDeckHalfW(-0.270), wV2 = fwdDeckHalfW(-0.224);
+    pushVentralQuad(-wA, wA, -0.305, -wV1, wV1, -0.270);
+    pushVentralQuad(-wV1, -0.0090, -0.270, -wV2, -0.0090, -0.224);
+    pushVentralQuad( 0.0090, wV1, -0.270,  0.0090, wV2, -0.224);
+    pushVentralQuad(-wV2, wV2, -0.224, -wF, wF, -0.165);
+  }
+
+  // Continuous Flowing Command Bridge Citadel with Leveled Aft Gun Deck (begins cleanly at y=0.124 where bridge prow joins flush!)
+  hullBM.addLoft([
+    [0.124, 0.0335, 0.039, 0.0680, 0.78],
+    [0.185, 0.0350, 0.040, 0.0680, 0.76], [0.285, 0.0320, 0.039, 0.0620, 0.74],
+    [0.335, 0.0280, 0.037, 0.0500, 0.74], [0.392, 0.0250, 0.033, 0.0500, 0.74],
+    [0.428, 0.0190, 0.027, 0.0360, 0.70],
+  ], 0, 0);
+  hullBM.addPrismTaper(-0.014, 0.014, 0.160, 0.305, 0.061, 0.070, 0.80, 0.88, 1);
+
+  // PANORAMIC WRAPPED 7-PANEL SAPPHIRE-BLUE COMMAND BRIDGE ASSEMBLY (100% flush blend at (±0.0335, y=0.124)!)
+  {
+    const brBot = [
+      [-0.0324, 0.1240, 0.0476], [-0.0306, 0.1118, 0.0476], [-0.0216, 0.0986, 0.0476], [-0.0072, 0.0972, 0.0476],
+      [ 0.0072, 0.0972, 0.0476], [ 0.0216, 0.0986, 0.0476], [ 0.0306, 0.1118, 0.0476], [ 0.0324, 0.1240, 0.0476],
+    ];
+    const brTop = [
+      [-0.0322, 0.1240, 0.0594], [-0.0290, 0.1136, 0.0594], [-0.0196, 0.1030, 0.0594], [-0.0065, 0.1018, 0.0594],
+      [ 0.0065, 0.1018, 0.0594], [ 0.0196, 0.1030, 0.0594], [ 0.0290, 0.1136, 0.0594], [ 0.0322, 0.1240, 0.0594],
+    ];
+    const rfPts = [
+      [-0.02613, 0.1240, 0.0680], [-0.02540, 0.1210, 0.0680], [-0.01720, 0.1155, 0.0680], [-0.00580, 0.1146, 0.0680],
+      [ 0.00580, 0.1146, 0.0680], [ 0.01720, 0.1155, 0.0680], [ 0.02540, 0.1210, 0.0680], [ 0.02613, 0.1240, 0.0680],
+    ];
+    const brN = brBot.map((_, k) => {
+      if (k === 0) return [-1, 0, 0];
+      if (k === brBot.length - 1) return [1, 0, 0];
+      const pA = brBot[k-1], pB = brBot[k+1];
+      const tx = pB[0]-pA[0], ty = pB[1]-pA[1], l = Math.hypot(tx, ty) || 1;
+      return [ty/l, -tx/l, 0];
+    });
+    const brArc = [0];
+    for (let k=0; k<brBot.length-1; k++) brArc.push(brArc[k] + Math.hypot(brBot[k+1][0]-brBot[k][0], brBot[k+1][1]-brBot[k][1]));
+    const brTot = brArc[brArc.length-1] || 1;
+    const addV = (a, b, s=1) => [a[0]+b[0]*s, a[1]+b[1]*s, a[2]+b[2]*s];
+    for (let k=0; k<brBot.length-1; k++) {
+      const b0 = addV(brBot[k], brN[k], -0.00075), b1 = addV(brBot[k+1], brN[k+1], -0.00075);
+      const t1 = addV(brTop[k+1], brN[k+1], -0.00075), t0 = addV(brTop[k], brN[k], -0.00075);
+      const u0 = brArc[k]/brTot, u1 = brArc[k+1]/brTot;
+      hullBM.pushUVQuad(b2g(...b0), b2g(...b1), b2g(...t1), b2g(...t0), [u0,0], [u1,0], [u1,1], [u0,1], 10);
+
+      // Overhanging dark-titanium armored brow canopy + seamless sloped satin-titanium forehead to bridge roof
+      const bt0i = addV(brTop[k], brN[k], -0.0022), bt1i = addV(brTop[k+1], brN[k+1], -0.0022);
+      const bt0o = addV(brTop[k], brN[k],  0.00130), bt1o = addV(brTop[k+1], brN[k+1], 0.00130);
+      const dz = [0, 0, 0.00164];
+      hullBM.pushQuad(b2g(...bt0i), b2g(...bt1i), b2g(...bt1o), b2g(...bt0o), 1);
+      hullBM.pushQuad(b2g(...bt0o), b2g(...bt1o), b2g(...addV(bt1o,dz)), b2g(...addV(bt0o,dz)), 1);
+      hullBM.pushQuad(b2g(...addV(bt0o,dz)), b2g(...addV(bt1o,dz)), b2g(...rfPts[k+1]), b2g(...rfPts[k]), 0);
+
+      // Lower recessed dark-titanium sill ledge + flush armored plinth skirt down to dorsal hull deck
+      const sb0i = addV(brBot[k], brN[k], -0.0022), sb1i = addV(brBot[k+1], brN[k+1], -0.0022);
+      const sb0o = addV(brBot[k], brN[k],  0.00110), sb1o = addV(brBot[k+1], brN[k+1], 0.00110);
+      const dk0 = [sb0o[0]+(k===0?0:brN[k][0]*0.0008), sb0o[1]+(k===0?0:brN[k][1]*0.0008), 0.0390];
+      const dk1 = [sb1o[0]+(k+1===brBot.length-1?0:brN[k+1][0]*0.0008), sb1o[1]+(k+1===brBot.length-1?0:brN[k+1][1]*0.0008), 0.0390];
+      hullBM.pushQuad(b2g(...sb0o), b2g(...sb1o), b2g(...sb1i), b2g(...sb0i), 1);
+      hullBM.pushQuad(b2g(...dk0), b2g(...dk1), b2g(...sb1o), b2g(...sb0o), 1);
+    }
+    // Flat top roof cap sealing rfPts[0..7] flush into bridge citadel top at y=0.1240, z=0.0680!
+    const capMidL = [-0.01720, 0.1250, 0.0680], capMidR = [0.01720, 0.1250, 0.0680];
+    hullBM.pushQuad(b2g(...rfPts[0]), b2g(...rfPts[1]), b2g(...rfPts[2]), b2g(...capMidL), 0);
+    hullBM.pushQuad(b2g(...rfPts[2]), b2g(...rfPts[3]), b2g(...rfPts[4]), b2g(...rfPts[5]), 0);
+    hullBM.pushQuad(b2g(...rfPts[5]), b2g(...rfPts[6]), b2g(...rfPts[7]), b2g(...capMidR), 0);
+    hullBM.pushQuad(b2g(...rfPts[2]), b2g(...rfPts[5]), b2g(...capMidR), b2g(...capMidL), 0);
+
+    // 8 crisp angled dark-metallic structural dividers framing all 7 wrapped bridge panels!
+    const mw = 0.00072;
+    for (let k=0; k<brBot.length; k++) {
+      const n = brN[k], tl = Math.hypot(-n[1], n[0]) || 1, t = [-n[1]/tl, n[0]/tl, 0];
+      const pb = addV(brBot[k], n, -0.0007), pt = addV(brTop[k], n, -0.0007);
+      hullBM.addSolidQuadBox(addV(pb,t,-mw), addV(pb,t,mw), addV(pt,t,mw), addV(pt,t,-mw), n, 0.00150, 1);
+    }
+  }
+
+  // Sleek Continuous Smooth Warp Ring (128 segs + analytical smooth circumferential normals, seamless brushed UVs!)
+  {
+    const yc=0.324, yw=0.030, ri=0.168, ro=0.200, segs=128, hy=yw*0.5, rmi=ri+(ro-ri)*0.24, rmo=ro-(ro-ri)*0.16;
+    const prof=[[ro,-hy*0.68],[rmo,-hy],[rmi,-hy],[ri,-hy*0.62],[ri,hy*0.62],[rmi,hy],[rmo,hy],[ro,hy*0.68]];
+    const profN=[], profV=[0];
+    for (let j=0; j<8; j++) {
+      const [r0, y0]=prof[j], [r1, y1]=prof[(j+1)%8];
+      const dr=r1-r0, ddy=y1-y0, len=Math.hypot(dr, ddy)||1;
+      profN.push([-ddy/len, dr/len]); // exact outward 2D profile normal in (radial, Y_blender)
+      profV.push(profV[j] + len*4.0);
+    }
+    const cosA=[], sinA=[], rings=[];
+    for (let i=0; i<segs; i++) {
+      const a=(i/segs)*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a);
+      cosA.push(ca); sinA.push(sa);
+      rings.push(prof.map(([r,dy])=>b2g(r*ca, yc+dy, r*sa)));
+    }
+    for (let i=0; i<segs; i++) {
+      const i1=(i+1)%segs, ca0=cosA[i], sa0=sinA[i], ca1=cosA[i1], sa1=sinA[i1];
+      const u0=(i/segs)*3.0, u1=((i+1)/segs)*3.0;
+      for (let j=0; j<8; j++) {
+        const jn=(j+1)%8, [nr, ny]=profN[j];
+        const n0=b2g(nr*ca0, ny, nr*sa0), n1=b2g(nr*ca1, ny, nr*sa1);
+        const v0=profV[j], v1=profV[j+1];
+        hullBM.pushSmoothQuad(
+          rings[i][j],   n0, [u0, v0],
+          rings[i1][j],  n1, [u1, v0],
+          rings[i1][jn], n1, [u1, v1],
+          rings[i][jn],  n0, [u0, v1],
+          (j===2||j===3||j===4)?1:0
+        );
+      }
+    }
+    // Flush arc-curved dorsal & ventral zenith blue-white emitter strips (hug ring curvature cleanly!)
+    for (const sz of [-1, 1]) {
+      const baseA = sz > 0 ? Math.PI*0.5 : -Math.PI*0.5;
+      const emitArc = (r0, r1, halfW, halfAng, steps) => {
+        const eProf = [[r1,-halfW],[r0,-halfW],[r0,halfW],[r1,halfW]];
+        const eRings = [];
+        for (let k=0; k<=steps; k++) {
+          const a = baseA - halfAng + (k/steps)*(halfAng*2), ca=Math.cos(a), sa=Math.sin(a);
+          eRings.push(eProf.map(([r,dy])=>b2g(r*ca, yc+dy, r*sa)));
+        }
+        for (let k=0; k<steps; k++) {
+          for (let j=0; j<4; j++) {
+            const jn=(j+1)%4;
+            hullBM.pushQuad(eRings[k][j], eRings[k+1][j], eRings[k+1][jn], eRings[k][jn], 3);
+          }
+        }
+        hullBM.pushQuad(eRings[0][0], eRings[0][3], eRings[0][2], eRings[0][1], 3);
+        hullBM.pushQuad(eRings[steps][0], eRings[steps][1], eRings[steps][2], eRings[steps][3], 3);
+      };
+      emitArc(ro-0.0005, ro+0.0014, yw*0.15, 0.088, 8);
+      emitArc(ri-0.0014, ri+0.0005, yw*0.13, 0.086, 8);
+    }
+    for (const sx of [-1,1]) hullBM.addBox(0.036,yw*1.24,0.056,sx*0.183,yc,0.002,0);
+  }
+
+  // Thinned, Aft-Swept Wing Pylons & Continuous Outrigger Nacelles + FLUSH RECESSED OPTICAL TIPS & PORT RED (+X) / STBD GREEN (-X) NAV LIGHTS!
+  const portTipNavWorld = b2g( 0.1888, -0.00045, 0.0038);
+  const stbdTipNavWorld = b2g(-0.1888, -0.00045, 0.0038);
+  for (const sx of [-1,1]) {
+    const rootS = [sx*0.050, 0.232, 0.312, -0.0052, 0.0092, 0.008];
+    const tipS  = [sx*0.172, 0.288, 0.360, -0.0038, 0.0078, 0.007];
+    const [s0, s1] = sx > 0 ? [rootS, tipS] : [tipS, rootS];
+    const mkWingRing = ([wx, yle, yte, zb, zt, by]) => {
+      const zm = 0.5*(zb+zt);
+      return [
+        [wx, yle, zm], [wx, yle+by, zt], [wx, yte-by, zt],
+        [wx, yte, zm], [wx, yte-by, zb], [wx, yle+by, zb],
+      ].map(([x,y,z]) => b2g(x,y,z));
+    };
+    const wr0 = mkWingRing(s0), wr1 = mkWingRing(s1);
+    for (let j=0; j<6; j++) {
+      const jn = (j+1)%6;
+      hullBM.pushQuad(wr0[j], wr1[j], wr1[jn], wr0[jn], 0);
+    }
+    // Flush swept leading-edge power conduit strip hugging the angled wing deck
+    const tA=0.10, tB=0.90, dyC=0.0018;
+    const xa=sx*(0.050+(0.172-0.050)*tA), xb=sx*(0.050+(0.172-0.050)*tB);
+    const ya=0.232+(0.288-0.232)*tA+0.015, yb=0.232+(0.288-0.232)*tB+0.015;
+    const za=0.0092+(0.0078-0.0092)*tA+0.00035, zbS=0.0092+(0.0078-0.0092)*tB+0.00035;
+    if (sx > 0) hullBM.pushQuad(b2g(xa,ya-dyC,za), b2g(xb,yb-dyC,zbS), b2g(xb,yb+dyC,zbS), b2g(xa,ya+dyC,za), 3);
+    else        hullBM.pushQuad(b2g(xb,yb-dyC,zbS), b2g(xa,ya-dyC,za), b2g(xa,ya+dyC,za), b2g(xb,yb+dyC,zbS), 3);
+
+    // Tapered nacelle loft with open front face (capFront=false) so recessed optical chamber integrates 100% flush!
+    hullBM.addLoft([[0,0.0065,-0.0065,0.0065,0.65],[0.035,0.0145,-0.0125,0.0135,0.72],[0.085,0.0225,-0.0170,0.0220,0.74],[0.145,0.0275,-0.0205,0.0272,0.75],[0.255,0.0295,-0.0225,0.0285,0.76],[0.385,0.0275,-0.0215,0.0282,0.75],[0.455,0.0235,-0.0185,0.0245,0.74],[0.478,0.0215,-0.0165,0.0225,0.72]], sx*0.183, 0, 1, null, false, null, null, false);
+    // Razor-thin flush Confederation Blue nacelle stripes (shifted clear of aft-centered warp ring)
+    hullBM.addBox(0.040,0.030,0.0004,sx*0.183,0.276,0.0286,2);
+    hullBM.addBox(0.034,0.020,0.0004,sx*0.183,0.448,0.0250,2);
+
+    // Flush Recessed Forward Nacelle Tip Optical Assembly (Zero Protrusion!) + Port Red / Stbd Green Nav Light
+    const cx = sx * 0.183, hw = 0.0065, zb = -0.0065, zt = 0.0065, cw = 0.65;
+    const zmb = zb + (zt-zb)*0.28, zmt = zb + (zt-zb)*0.76;
+    const outerOct = [
+      [cx-hw*cw,0,zt],[cx+hw*cw,0,zt],[cx+hw,0,zmt],[cx+hw,0,zmb],
+      [cx+hw*cw,0,zb],[cx-hw*cw,0,zb],[cx-hw,0,zmb],[cx-hw,0,zmt]
+    ];
+    const apW = 0.0046, apH = 0.0024, apCw = 0.80, recY = 0.0026;
+    const apLip = [
+      [cx-apW*apCw,0.0006,apH],[cx+apW*apCw,0.0006,apH],[cx+apW,0.0006,apH*0.55],[cx+apW,0.0006,-apH*0.55],
+      [cx+apW*apCw,0.0006,-apH],[cx-apW*apCw,0.0006,-apH],[cx-apW,0.0006,-apH*0.55],[cx-apW,0.0006,apH*0.55]
+    ];
+    const apDeep = apLip.map(p => [p[0], recY, p[2]*0.92]);
+    const rimIn = apLip.map(p => [cx + (p[0]-cx)*1.07, 0.00025, p[2]*1.10]);
+    for (let j=0; j<8; j++) {
+      const jn = (j+1)%8;
+      hullBM.pushQuad(b2g(...outerOct[jn]), b2g(...outerOct[j]), b2g(...apLip[j]), b2g(...apLip[jn]), 1);
+      hullBM.pushQuad(b2g(...apLip[jn]), b2g(...apLip[j]), b2g(...apDeep[j]), b2g(...apDeep[jn]), 1);
+      hullBM.pushQuad(b2g(...rimIn[jn]), b2g(...rimIn[j]), b2g(...apLip[j]), b2g(...apLip[jn]), 0);
+    }
+    // Recessed 3-segment cool-white optical collimator lens plate + 2 dark titanium vertical dividers
+    const ow = apW*0.94, oh = apH*0.88;
+    hullBM.pushUVQuad(
+      b2g(cx-ow, recY-0.00015, -oh), b2g(cx+ow, recY-0.00015, -oh),
+      b2g(cx+ow, recY-0.00015,  oh), b2g(cx-ow, recY-0.00015,  oh),
+      [0,0], [1,0], [1,1], [0,1], 11
+    );
+    for (const dxDiv of [-ow/3, ow/3]) {
+      hullBM.addBox(0.00042, recY*0.72, oh*1.96, cx+dxDiv, recY*0.56, 0, 1);
+    }
+    // Compact Port Red (+X, vMat=12) / Starboard Green (-X, vMat=13) navigation beacon on forward upper-outboard tip corner!
+    const navX = cx + sx * 0.0058, navY = -0.00045, navZ = 0.0038;
+    hullBM.addBox(0.0014, 0.0013, 0.0013, navX - sx*0.0003, navY + 0.0007, navZ - 0.0001, 1);
+    hullBM.addBox(0.00125, 0.00125, 0.00125, navX, navY, navZ, sx > 0 ? 12 : 13);
+  }
+
+  // Razor-thin flush painted Confederation Blue Markings (slope-matched!)
+  {
+    const addFlushStripe = (x0, x1, y0, y1, z0, z1) => {
+      hullBM.pushQuad(b2g(x0,y0,z0+0.00035), b2g(x1,y0,z0+0.00035), b2g(x1,y1,z1+0.00035), b2g(x0,y1,z1+0.00035), 2);
+    };
+    addFlushStripe(-0.006, 0.006, -0.422, -0.404, 0.0099, 0.0125);
+    addFlushStripe(-0.006, 0.006, -0.345, -0.308, 0.0203, 0.0247);
+    addFlushStripe(-0.010, 0.010, -0.155, -0.115, 0.0376, 0.0390);
+  }
+
+  // MAIN HULL RECESSED 5-PANE OBSERVATION WINDOW BANKS (6 banks: Fwd / Mid / Aft x Port / Stbd!)
+  {
+    const hwAt = (idx, y) => {
+      const s0 = CENTRAL_STATIONS[idx], s1 = CENTRAL_STATIONS[idx+1];
+      return s0[1] + (s1[1]-s0[1]) * ((y-s0[0])/(s1[0]-s0[0]));
+    };
+    const addV = (a, b, s=1) => [a[0]+b[0]*s, a[1]+b[1]*s, a[2]+b[2]*s];
+    const lerpV = (a, b, t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];
+    for (const [idx, wy0, wy1, wz0, wz1, uvShift] of HULL_WINDOW_BANKS) {
+      for (const sx of [-1, 1]) {
+        const hw0 = hwAt(idx, wy0), hw1 = hwAt(idx, wy1);
+        const dyF = wy1 - wy0, dxF = sx * (hw1 - hw0), fl = Math.hypot(dyF, dxF) || 1;
+        const fn = [(sx * dyF)/fl, (-sx * dxF)/fl, 0];
+        const inward = [-fn[0], -fn[1], 0];
+        const rec = 0.0028;
+        const o00=[sx*hw0,wy0,wz0], o10=[sx*hw1,wy1,wz0], o11=[sx*hw1,wy1,wz1], o01=[sx*hw0,wy0,wz1];
+        const i00=addV(o00,inward,rec), i10=addV(o10,inward,rec), i11=addV(o11,inward,rec), i01=addV(o01,inward,rec);
+
+        // 4 dark-graphite recessed chamber walls facing INTO the window recess
+        for (const [wa,wb,wc,wd] of [[o00,o10,i10,i00],[o11,o01,i01,i11],[o01,o00,i00,i01],[o10,o11,i11,i10]]) {
+          if (sx > 0) hullBM.pushQuad(b2g(...wa), b2g(...wb), b2g(...wc), b2g(...wd), 1);
+          else        hullBM.pushQuad(b2g(...wd), b2g(...wc), b2g(...wb), b2g(...wa), 1);
+        }
+
+        // Precision beveled satin-titanium outer surround frame bars
+        const ft = 0.00085, fp = 0.00038;
+        const ymL = Math.hypot(o10[0]-o00[0], o10[1]-o00[1]) || 1;
+        const ym = [(o10[0]-o00[0])/ymL, (o10[1]-o00[1])/ymL, 0], zm = [0, 0, 1];
+        hullBM.addSolidQuadBox(addV(o01,ym,-ft), addV(o11,ym,ft), addV(addV(o11,ym,ft),zm,ft), addV(addV(o01,ym,-ft),zm,ft), fn, fp, 0);
+        hullBM.addSolidQuadBox(addV(addV(o00,ym,-ft),zm,-ft), addV(addV(o10,ym,ft),zm,-ft), addV(o10,ym,ft), addV(o00,ym,-ft), fn, fp, 0);
+        hullBM.addSolidQuadBox(addV(o00,ym,-ft), o00, o01, addV(o01,ym,-ft), fn, fp, 0);
+        hullBM.addSolidQuadBox(o10, addV(o10,ym,ft), addV(o11,ym,ft), o11, fn, fp, 0);
+
+        // 4 recessed dark-graphite vertical mullions subdividing each bank into 5 individual windows!
+        const mHalf = 0.00055, mDepth = rec * 0.92;
+        for (let mi = 1; mi < 5; mi++) {
+          const fr = mi / 5.0;
+          const mb = addV(lerpV(o00, o10, fr), inward, 0.00035);
+          const mt = addV(lerpV(o01, o11, fr), inward, 0.00035);
+          hullBM.addSolidQuadBox(addV(mb,ym,-mHalf), addV(mb,ym,mHalf), addV(mt,ym,mHalf), addV(mt,ym,-mHalf), inward, mDepth, 1);
+        }
+
+        // Recessed glazed interior window quad with exact [0..1] UV + per-bank occupancy shift
+        const u0 = uvShift + (sx > 0 ? 0.0 : 0.40), u1 = u0 + 1.0;
+        if (sx > 0) hullBM.pushUVQuad(b2g(...i00), b2g(...i10), b2g(...i11), b2g(...i01), [u0,0], [u1,0], [u1,1], [u0,1], 9);
+        else        hullBM.pushUVQuad(b2g(...i10), b2g(...i00), b2g(...i01), b2g(...i11), [u0,0], [u1,0], [u1,1], [u0,1], 9);
+      }
+    }
+  }
+  const hullMesh = hullBM.upload(); totalTris += hullMesh.tris;
+  shipRoot.add(new Node('HULL_STATIC', hullMesh));
+
+  // =========================================================================
+  // 1B. RESTORED ORIGINAL CONFEDERATION RECESSED TWIN-STACKED THRUSTER BANKS
+  // (Zero cylindrical nozzles, zero flat white discs — recessed chamfered chambers!)
+  // =========================================================================
+  function makeIntegratedThrusterBank(id, loc, hw, hh, cw, isCentral) {
+    const bmE = new MeshBuilder(18);
+    const octXZ = (w, h, c=0.72, cz=0.52) => [
+      [-w*c, h], [w*c, h], [w, h*cz], [w, -h*cz], [w*c, -h], [-w*c, -h], [-w, -h*cz], [-w, h*cz]
+    ];
+    const outerPts = [[-hw*cw,hh],[hw*cw,hh],[hw,hh*0.52],[hw,-hh*0.44],[hw*cw,-hh],[-hw*cw,-hh],[-hw,-hh*0.44],[-hw,hh*0.52]];
+    const apW = hw * (isCentral ? 0.60 : 0.76);
+    const apH = hh * (isCentral ? 0.64 : 0.58);
+    const apCw = isCentral ? 0.78 : 0.72;
+    const apCz = hh * 0.04;
+    const recD = isCentral ? 0.015 : 0.012;
+
+    const apOuter = octXZ(apW*1.07, apH*1.08, apCw, 0.56).map(([x,z]) => [x, z+apCz]);
+    const apLip   = octXZ(apW,      apH,      apCw, 0.54).map(([x,z]) => [x, z+apCz]);
+    const apDeep  = octXZ(apW*0.90, apH*0.88, apCw, 0.52).map(([x,z]) => [x, z+apCz]);
+
+    const rHull  = outerPts.map(([x,z]) => b2g(x, 0.000, z));
+    const rFrame = apOuter.map(([x,z])  => b2g(x, 0.0022, z));
+    const rLip   = apLip.map(([x,z])    => b2g(x, 0.0026, z));
+    const rMid   = apLip.map(([x,z])    => b2g(x, -recD*0.38, z));
+    const rDeep  = apDeep.map(([x,z])   => b2g(x, -recD, z));
+
+    for (let j=0; j<8; j++) {
+      const jn = (j+1)%8;
+      bmE.pushQuad(rHull[j], rHull[jn], rFrame[jn], rFrame[j], 0);
+      bmE.pushQuad(rFrame[j], rFrame[jn], rLip[jn], rLip[j], 0);
+      bmE.pushQuad(rLip[j], rLip[jn], rMid[jn], rMid[j], 1);
+      bmE.pushQuad(rMid[j], rMid[jn], rDeep[jn], rDeep[j], 1);
+    }
+    const cDeep = b2g(0, -recD, apCz);
+    for (let j=0; j<8; j++) bmE.pushTri(cDeep, rDeep[j], rDeep[(j+1)%8], 1);
+
+    // Twin stacked horizontal plasma chambers (sapphire outer glow mat 6 + luminous ice-blue/white core mat 7)
+    const splitH = apH * (isCentral ? 0.16 : 0.17);
+    const slotH = (apH * 0.88 - splitH) * 0.96;
+    for (const sz of [-1, 1]) {
+      const zc = apCz + sz * (splitH + slotH * 0.50);
+      const swO = apW * 0.90, shO = slotH * 0.48;
+      const ptsO = octXZ(swO, shO, 0.80, 0.45);
+      const voB = ptsO.map(([x,z]) => b2g(x, -recD*0.88, zc+z));
+      const voF = ptsO.map(([x,z]) => b2g(x, -recD*0.68, zc+z));
+      const cO  = b2g(0, -recD*0.68, zc);
+      for (let j=0; j<8; j++) {
+        const jn = (j+1)%8;
+        bmE.pushQuad(voB[j], voB[jn], voF[jn], voF[j], 6);
+        bmE.pushTri(cO, voF[j], voF[jn], 6);
+      }
+      const swC = swO * 0.84, shC = shO * 0.48;
+      const ptsC = octXZ(swC, shC, 0.84, 0.40);
+      const vcB = ptsC.map(([x,z]) => b2g(x, -recD*0.68, zc+z));
+      const vcF = ptsC.map(([x,z]) => b2g(x, -recD*0.61, zc+z));
+      const cC  = b2g(0, -recD*0.61, zc);
+      for (let j=0; j<8; j++) {
+        const jn = (j+1)%8;
+        bmE.pushQuad(vcB[j], vcB[jn], vcF[jn], vcF[j], 7);
+        bmE.pushTri(cC, vcF[j], vcF[jn], 7);
+      }
+      bmE.addBox(apW*1.56, recD*0.72, splitH*0.32, 0, -recD*0.34, zc + sz*(shO + splitH*0.22), 1);
+    }
+
+    // Horizontal central splitter baffle bar + beveled satin gunmetal leading lip
+    bmE.addBox(apW*1.98, recD*0.94, splitH*1.85, 0, -recD*0.44, apCz, 1);
+    bmE.addBox(apW*1.92, 0.0024, splitH*1.15, 0, 0.0014, apCz, 0);
+
+    // Subtle vertical structural thruster vanes inside recessed slots
+    const vanes = isCentral ? [-apW*0.54, 0, apW*0.54] : [-apW*0.52, apW*0.52];
+    for (const vx of vanes) {
+      const vw = isCentral ? (vx===0 ? 0.0014 : 0.0018) : 0.0012;
+      bmE.addBox(vw, recD*0.55, apH*1.82, vx, -recD*0.40, apCz, 1);
+    }
+
+    // Central stern flanking recessed horizontal cooling louver grilles + blue dorsal stern badge + ventral detail
+    if (isCentral) {
+      bmE.addBox(hw*0.46, 0.0014, hh*0.24, 0, 0.0015, hh*0.85, 2);
+      for (const sx of [-1, 1]) {
+        const gx = sx * hw * 0.78, gw = hw * 0.17, gh = hh * 0.62;
+        bmE.addBox(gw, 0.0020, gh, gx, 0.0008, apCz, 1);
+        for (let si=0; si<6; si++) {
+          const tz = -0.38 + (si / 5) * 0.76;
+          bmE.addBox(gw*0.86, 0.0016, gh*0.08, gx, 0.0020, apCz + tz*gh, 0);
+        }
+      }
+      bmE.addBox(hw*0.44, 0.0028, hh*0.22, 0, 0.0005, -hh*0.86, 1);
+    }
+
+    const mE = bmE.upload(); totalTris += mE.tris;
+    shipRoot.add(new Node(id, mE, b2g(...loc)));
+  }
+
+  makeIntegratedThrusterBank('ENGINE_MAIN_01', [0.0,    0.474, 0.0035], 0.0400, 0.0175, 0.70, true);
+  makeIntegratedThrusterBank('ENGINE_MAIN_02', [-0.183, 0.478, 0.0030], 0.0215, 0.0195, 0.72, false);
+  makeIntegratedThrusterBank('ENGINE_MAIN_03', [ 0.183, 0.478, 0.0030], 0.0215, 0.0195, 0.72, false);
+
+  // =========================================================================
+  // 2. EXACT APPROVED PHOTOREALISTIC LOW-PROFILE TWIN ENERGY TURRETS (All 10!)
+  // Matches CONFED_TURRET_PRIMARY_MASTER with verified outward normals (zero culling bugs!)
+  // =========================================================================
+  const turrets = [];
+  function makeApprovedEnergyTurret(id, loc, rot, s, variant) {
+    // --- BASE: Ultra-shallow hull-integrated recessed turntable ring + 16 bearing dividers ---
+    const bmB = new MeshBuilder(28);
+    bmB.addCylinder(1.00*s, 0.985*s, 0.028*s, 32, 0, 0, 0.014*s, 1, 'Z');
+    bmB.addCylinder(0.945*s, 0.945*s, 0.028*s, 32, 0, 0, 0.042*s, 1, 'Z');
+    bmB.addCylinder(0.962*s, 0.942*s, 0.030*s, 32, 0, 0, 0.071*s, 1, 'Z');
+    bmB.addCylinder(0.932*s, 0.932*s, 0.018*s, 32, 0, 0, 0.082*s, 1, 'Z');
+    const nDivs = variant === 'primary' ? 16 : 8;
+    for (let i = 0; i < nDivs; i++) {
+      const a = (i / nDivs) * Math.PI * 2;
+      bmB.addBox(0.022*s, 0.016*s, 0.028*s, Math.cos(a)*0.948*s, Math.sin(a)*0.948*s, 0.042*s, 0, 0, 0, a);
+    }
+    const mB = bmB.upload(); totalTris += mB.tris;
+
+    // --- YAW: Exact low-profile carapace WITH real recessed front casemate embrasure ---
+    const bmY = new MeshBuilder(26);
+    // Helper: emit a single quad with guaranteed outward winding checked against reference center
+    const pushOutQuad = (a, b, c, d, mat, refIn) => {
+      const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2], vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2];
+      const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+      const cx=(a[0]+b[0]+c[0]+d[0])*0.25 - refIn[0], cy=(a[1]+b[1]+c[1]+d[1])*0.25 - refIn[1], cz=(a[2]+b[2]+c[2]+d[2])*0.25 - refIn[2];
+      if (nx*cx + ny*cy + nz*cz >= 0) bmY.pushQuad(a, b, c, d, mat);
+      else bmY.pushQuad(d, c, b, a, mat);
+    };
+
+    // 10-point perimeter with open front casemate embrasure recess on lower layers (z=0..0.215)!
+    // Lower/mid rings recess inward between X = -0.435..+0.435 to Y = -0.17 (deep armored throat!)
+    const emRing = (sc, yf, yr, xfw, xmw, xrw, ymf, ymr, recX, recY) => [
+      [-xfw*sc*s, yf*s],       // 0 front-left outer corner
+      [-recX*s,   yf*s],       // 1 embrasure left lip
+      [-recX*0.93*s, recY*s],  // 2 embrasure left deep throat
+      [ recX*0.93*s, recY*s],  // 3 embrasure right deep throat
+      [ recX*s,   yf*s],       // 4 embrasure right lip
+      [ xfw*sc*s, yf*s],       // 5 front-right outer corner
+      [ xmw*sc*s, ymf*s],      // 6 fwd-right cheek
+      [ xmw*sc*s, ymr*s],      // 7 aft-right cheek
+      [ xrw*sc*s, yr*s],       // 8 rear-right
+      [-xrw*sc*s, yr*s],       // 9 rear-left
+      [-xmw*sc*s, ymr*s],      // 10 aft-left cheek
+      [-xmw*sc*s, ymf*s],      // 11 fwd-left cheek
+    ];
+
+    const lowerLayers = [
+      [0.000*s, emRing(1.00, -0.78, 0.87, 0.57, 0.935, 0.65, -0.34, 0.28, 0.440, -0.17)],
+      [0.042*s, emRing(1.01, -0.77, 0.88, 0.58, 0.945, 0.66, -0.34, 0.28, 0.440, -0.17)],
+      [0.215*s, emRing(1.00, -0.66, 0.72, 0.48, 0.755, 0.51, -0.28, 0.26, 0.395, -0.18)],
+    ];
+    const lRings = lowerLayers.map(([z, pts]) => pts.map(([x,y]) => b2g(x,y,z)));
+    const centerLow = b2g(0, 0.15*s, 0.10*s);
+    for (let i = 0; i < lRings.length - 1; i++) {
+      for (let j = 0; j < 12; j++) {
+        const jn = (j + 1) % 12;
+        const isThroat = (j === 1 || j === 2 || j === 3);
+        const a=lRings[i][j], b=lRings[i][jn], c=lRings[i+1][jn], d=lRings[i+1][j];
+        // Note: for the recessed throat walls, outward normal faces INTO the open embrasure (-Y / toward center X=0)
+        if (isThroat) {
+          const refThroat = b2g(0, -0.55*s, 0.11*s);
+          // Point normal TOWARD refThroat!
+          const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2], vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2];
+          const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+          const tx=refThroat[0]-(a[0]+b[0]+c[0]+d[0])*0.25, ty=refThroat[1]-(a[1]+b[1]+c[1]+d[1])*0.25, tz=refThroat[2]-(a[2]+b[2]+c[2]+d[2])*0.25;
+          if (nx*tx + ny*ty + nz*tz >= 0) bmY.pushQuad(a,b,c,d,1); else bmY.pushQuad(d,c,b,a,1);
+        } else {
+          pushOutQuad(a, b, c, d, 0, centerLow);
+        }
+      }
+    }
+    // Dark recessed casemate floor & overhang ceiling capping the embrasure pocket cleanly!
+    bmY.pushQuad(lRings[0][1], lRings[0][4], lRings[0][3], lRings[0][2], 1); // floor facing +Y_gltf (up)
+    bmY.pushQuad(lRings[2][1], lRings[2][2], lRings[2][3], lRings[2][4], 1); // ceiling facing -Y_gltf (down)
+
+    // Upper glacis crown (solid 8-gon bridging Z=0.215 -> Z=0.282 right over the recessed embrasure!)
+    const ring8 = (yf, yr, xfw, xmw, xrw, ymf, ymr) => [
+      [-xfw*s,yf*s],[xfw*s,yf*s],[xmw*s,ymf*s],[xmw*s,ymr*s],[xrw*s,yr*s],[-xrw*s,yr*s],[-xmw*s,ymr*s],[-xmw*s,ymf*s]
+    ];
+    bmY.addPolyLayers([
+      [0.215*s, ring8(-0.66, 0.72, 0.48, 0.755, 0.51, -0.28, 0.26)],
+      [0.282*s, ring8(-0.52, 0.60, 0.37, 0.545, 0.38, -0.20, 0.22)],
+    ], 0);
+    // Low-profile dorsal armor cap + upper stepped center hatch + 3 flush dark seam slots!
+    bmY.addPolyLayers([
+      [0.268*s, [[-0.34*s,-0.54*s],[0.34*s,-0.54*s],[0.39*s,-0.12*s],[0.37*s,0.34*s],[0.29*s,0.56*s],[-0.29*s,0.56*s],[-0.37*s,0.34*s],[-0.39*s,-0.12*s]]],
+      [0.322*s, [[-0.29*s,-0.49*s],[0.29*s,-0.49*s],[0.33*s,-0.10*s],[0.31*s,0.30*s],[0.24*s,0.51*s],[-0.24*s,0.51*s],[-0.31*s,0.30*s],[-0.33*s,-0.10*s]]],
+    ], 0);
+    bmY.addPolyLayers([
+      [0.314*s, [[-0.24*s,-0.14*s],[0.24*s,-0.14*s],[0.26*s,0.42*s],[-0.26*s,0.42*s]]],
+      [0.348*s, [[-0.20*s,-0.10*s],[0.20*s,-0.10*s],[0.22*s,0.38*s],[-0.22*s,0.38*s]]],
+    ], 0);
+    bmY.addBox(0.34*s, 0.018*s, 0.012*s, 0, -0.22*s, 0.322*s, 1);
+    bmY.addBox(0.44*s, 0.014*s, 0.010*s, 0, -0.52*s, 0.278*s, 1);
+    bmY.addBox(0.26*s, 0.012*s, 0.008*s, 0,  0.14*s, 0.348*s, 1);
+
+    // Rear recessed cooling bay slats
+    bmY.addBox(0.38*s, 0.12*s, 0.16*s, 0, 0.68*s, 0.19*s, 1);
+    for (let k=0; k<4; k++) bmY.addBox(0.34*s, 0.032*s, 0.014*s, 0, 0.72*s, (0.13 + k*0.034)*s, 0, 0.36, 0, 0);
+
+    // Twin aft buttresses + actuator hatches + forward dark cheek + 2x2 amber stencil + seamless blue chevron + mid side hatch!
+    for (const sx of [-1, 1]) {
+      const xin = sx>0?0.18*s:-0.36*s, xout = sx>0?0.36*s:-0.18*s;
+      bmY.addPolyLayers([
+        [0.220*s, [[xin,0.16*s],[xout,0.16*s],[xout*1.10,0.72*s],[xin,0.72*s]]],
+        [0.332*s, [[xin+sx*0.02*s,0.22*s],[xout-sx*0.02*s,0.22*s],[xout*0.95,0.64*s],[xin+sx*0.02*s,0.64*s]]],
+      ], 0);
+      bmY.addBox(0.085*s, 0.10*s, 0.024*s, sx*0.25*s, 0.34*s, 0.342*s, 0);
+      bmY.addBox(0.055*s, 0.048*s, 0.012*s, sx*0.25*s, 0.34*s, 0.352*s, 1);
+
+      const fpt = (u,v,off=0.014) => b2g(sx*((0.58+0.365*u)*(1-v)+(0.48+0.275*u)*v+off*0.68)*s, ((-0.77+0.43*u)*(1-v)+(-0.66+0.38*u)*v-off*0.52)*s, (0.042+0.173*v+off*0.54)*s);
+      const upt = (u,v,off=0.014) => b2g(sx*((0.755-0.275*u)*(1-v)+(0.545-0.175*u)*v)*s, ((-0.28-0.38*u)*(1-v)+(-0.20-0.32*u)*v)*s, (0.215+0.067*v+off)*s);
+      const mpt = (u,v,off=0.014) => b2g(sx*(0.945*(1-v)+0.755*v+off)*s, (-0.27+0.53*u)*s, (0.042+0.173*v+off*0.55)*s);
+      const qOut = (a,b,c,d,m) => pushOutQuad(a,b,c,d,m, centerLow);
+
+      // Flush dark gunmetal forward cheek armor panel
+      qOut(fpt(0.04,0.04), fpt(0.70,0.04), fpt(0.69,0.89), fpt(0.06,0.89), 1);
+      // 2x2 crisp micro amber naval caution stencil dashes (matches turret_01_hero_3q.png!)
+      for (const dr of [0.12, 0.19]) {
+        for (const dc of [0.11, 0.18]) {
+          qOut(fpt(dc,dr,0.019), fpt(dc+0.048,dr,0.019), fpt(dc+0.048,dr+0.042,0.019), fpt(dc,dr+0.042,0.019), 4);
+        }
+      }
+      // Seamless continuous Confederation Blue chevron stripe (flank + upper glacis!)
+      qOut(fpt(0.72,0.02), fpt(0.91,0.02), fpt(0.90,0.99), fpt(0.71,0.99), 2);
+      qOut(fpt(0.71,0.99), fpt(0.90,0.99), upt(0.56,0.92), upt(0.78,0.92), 2);
+      // Mid/aft sloped dark armored side access hatch panel + bottom handle bar!
+      qOut(mpt(0.06,0.14), mpt(0.92,0.14), mpt(0.86,0.86), mpt(0.11,0.86), 1);
+      qOut(mpt(0.32,0.15,0.020), mpt(0.68,0.15,0.020), mpt(0.68,0.22,0.020), mpt(0.32,0.22,0.020), 0);
+    }
+    const mY = bmY.upload(); totalTris += mY.tris;
+
+    // --- PITCH: Interior elevating trunnion cradle ---
+    const bmP = new MeshBuilder(30);
+    bmP.addBox(0.64*s, 0.22*s, 0.15*s, 0, -0.05*s, 0, 1);
+    const mP = bmP.upload(); totalTris += mP.tris;
+
+    // --- TWIN CHAMFERED DARK-GUNMETAL ENERGY EMITTERS (FIXED OUTWARD WINDING!) ---
+    const bmE = new MeshBuilder(32);
+    const w=0.132*s, h=0.092*s, ch=0.028*s;
+    const prof = [[-w+ch,-h],[w-ch,-h],[w,-h+ch],[w,h-ch],[w-ch,h],[-w+ch,h],[-w,h-ch],[-w,-h+ch]];
+    const st = [[0.04*s,1.03],[-0.46*s,0.99],[-0.52*s,0.93],[-0.84*s,0.90],[-0.92*s,0.82]];
+    const erings = st.map(([y,sc]) => prof.map(([px,pz]) => b2g(px*sc, y, pz*sc)));
+    // Outward-wound exterior barrel shell (NO backface culling disappearances from ANY angle!)
+    for (let i=0; i<erings.length-1; i++) {
+      for (let j=0; j<8; j++) {
+        const jn = (j+1)%8;
+        bmE.pushQuad(erings[i][j], erings[i][jn], erings[i+1][jn], erings[i+1][j], 1);
+      }
+    }
+    // Solid rear breech cap facing +Y_blender (-Z_gltf)
+    const cRear = b2g(0, 0.04*s, 0);
+    for (let j=0; j<8; j++) bmE.pushTri(cRear, erings[0][(j+1)%8], erings[0][j], 1);
+    // Outward-wound beveled front muzzle bezel + deep recessed octagonal cavity!
+    const rfo = erings[erings.length-1];
+    const rfi = prof.map(([px,pz]) => b2g(px*0.56, -0.92*s, pz*0.58));
+    const rcb = prof.map(([px,pz]) => b2g(px*0.50, -0.78*s, pz*0.52));
+    const cCav = b2g(0, -0.78*s, 0);
+    for (let j=0; j<8; j++) {
+      const jn = (j+1)%8;
+      // Front flat muzzle bezel facing +Z_gltf (-Y_blender)
+      bmE.pushQuad(rfo[j], rfo[jn], rfi[jn], rfi[j], 1);
+      // Inner recessed cavity walls facing inward toward emitter axis
+      bmE.pushQuad(rfi[j], rfi[jn], rcb[jn], rcb[j], 1);
+      // Cavity backplate facing +Z_gltf
+      bmE.pushTri(cCav, rcb[j], rcb[jn], 1);
+    }
+    // Sleek satin-armor twin top shroud rails + recessed dark central groove
+    for (const ss of [-1,1]) bmE.addBox(0.046*s, 0.70*s, 0.015*s, ss*0.052*s, -0.44*s, 0.094*s, 0);
+    bmE.addBox(0.042*s, 0.66*s, 0.012*s, 0, -0.45*s, 0.092*s, 1);
+    // Crisp side heat-sink vent ribs along outer breech flanks (matches turret_01_hero_3q.png!)
+    if (variant === 'primary') {
+      for (let k=0; k<4; k++) {
+        const ly = (-0.18 - k*0.055)*s;
+        for (const ss of [-1,1]) bmE.addBox(0.014*s, 0.020*s, 0.056*s, ss*0.130*s, ly, -0.012*s, 0);
+      }
+    }
+    // Recessed concentric cyan-blue plasma focusing ring + bright inner core!
+    bmE.addCylinder(0.040*s, 0.039*s, 0.016*s, 16, 0, -0.854*s, 0, 5, 'Y');
+    bmE.addCylinder(0.028*s, 0.027*s, 0.020*s, 16, 0, -0.858*s, 0, 1, 'Y');
+    bmE.addCylinder(0.018*s, 0.017*s, 0.024*s, 14, 0, -0.861*s, 0, 3, 'Y');
+    const mE = bmE.upload(); totalTris += mE.tris;
+
+    const baseN = new Node(`${id}_BASE`, mB, b2g(...loc), rot);
+    const yawN = baseN.add(new Node(`${id}_YAW`, mY, [0, 0.085*s, 0]));
+    const pitchN = yawN.add(new Node(`${id}_PITCH`, mP, [0, 0.115*s, 0.34*s]));
+    const barL_N = pitchN.add(new Node(`${id}_BARREL_L`, mE, [-0.205*s, 0, 0]));
+    const barR_N = pitchN.add(new Node(`${id}_BARREL_R`, mE, [ 0.205*s, 0, 0]));
+    shipRoot.add(baseN);
+    turrets.push({ id, variant, yawN, pitchN, barL_N, barR_N, barLen: 0.92*s, recoilDist: 0.14*s, recoilL: 0, recoilR: 0 });
+  }
+
+  makeApprovedEnergyTurret('TURRET_PRIMARY_01',   [0.0, -0.072, 0.0403], [0.021, 0, 0], 0.0205, 'primary');
+  makeApprovedEnergyTurret('TURRET_PRIMARY_02',   [0.0,  0.042, 0.0423], [0.010, 0, 0], 0.0205, 'primary');
+  makeApprovedEnergyTurret('TURRET_SECONDARY_01', [-0.183, 0.168, 0.0275], [0,0,0], 0.0135, 'secondary');
+  makeApprovedEnergyTurret('TURRET_SECONDARY_02', [ 0.183, 0.168, 0.0275], [0,0,0], 0.0135, 'secondary');
+  makeApprovedEnergyTurret('TURRET_SECONDARY_03', [-0.183, 0.415, 0.0266], [0.053,Math.PI,0], 0.0130, 'secondary');
+  makeApprovedEnergyTurret('TURRET_SECONDARY_04', [ 0.183, 0.415, 0.0266], [0.053,Math.PI,0], 0.0130, 'secondary');
+  makeApprovedEnergyTurret('TURRET_VENTRAL_01',   [0.0,  0.115, -0.0380], [0, 0, Math.PI], 0.0185, 'primary');
+  makeApprovedEnergyTurret('TURRET_VENTRAL_02',   [0.0,  0.416, -0.0200], [Math.PI + 0.108, 0, 0], 0.0135, 'secondary');
+  makeApprovedEnergyTurret('POINT_DEFENSE_01',    [-0.0475, -0.165, 0.006], [0, 0.11,  Math.PI*0.5], 0.0085, 'pd');
+  makeApprovedEnergyTurret('POINT_DEFENSE_02',    [ 0.0475, -0.165, 0.006], [0,-0.11, -Math.PI*0.5], 0.0085, 'pd');
+  makeApprovedEnergyTurret('POINT_DEFENSE_03',    [0.0, -0.105, -0.0320],   [-0.050, 0, Math.PI], 0.0205, 'primary');
+  makeApprovedEnergyTurret('POINT_DEFENSE_04',    [0.0,  0.364,  0.0500],   [0,Math.PI,0], 0.0110, 'pd');
+
+  // =========================================================================
+  // 3. APPROVED COMPLETELY FLUSH SLIDING VLS MISSILE BAYS (4x Forward Dorsal + 1x Ventral Bow!)
+  // =========================================================================
+  const bays = [];
+  function makeFlushMissileBay(id, loc, rot, [w, l]) {
+    const sx_s = w, sy_s = l / 2.28, sz_s = w;
+    const apX = 0.50*sx_s, apY = 1.14*sy_s, rimW = 0.075*sx_s, bayD = 0.36*sz_s;
+
+    // Recessed housing sitting 100% FLUSH at local Z = 0.000 (ZERO protrusion above hull!)
+    const bmH = new MeshBuilder(28);
+    // Flush outer bevel rim framing the carved deck cutout
+    bmH.addBox(rimW, apY*2+rimW*2, 0.048*sz_s, -apX-rimW*0.5, 0, -0.024*sz_s, 0);
+    bmH.addBox(rimW, apY*2+rimW*2, 0.048*sz_s,  apX+rimW*0.5, 0, -0.024*sz_s, 0);
+    bmH.addBox(apX*2, rimW, 0.048*sz_s, 0, -apY-rimW*0.5, -0.024*sz_s, 0);
+    bmH.addBox(apX*2, rimW, 0.048*sz_s, 0,  apY+rimW*0.5, -0.024*sz_s, 0);
+    // Dark graphite recessed vertical walls & floor
+    const wt = 0.045*sx_s;
+    bmH.addBox(wt, apY*2+wt*2, bayD, -apX-wt*0.5, 0, -bayD*0.5 - 0.04*sz_s, 1);
+    bmH.addBox(wt, apY*2+wt*2, bayD,  apX+wt*0.5, 0, -bayD*0.5 - 0.04*sz_s, 1);
+    bmH.addBox(apX*2, wt, bayD, 0, -apY-wt*0.5, -bayD*0.5 - 0.04*sz_s, 1);
+    bmH.addBox(apX*2, wt, bayD, 0,  apY+wt*0.5, -bayD*0.5 - 0.04*sz_s, 1);
+    bmH.addBox(apX*2+wt, apY*2+wt, 0.05*sz_s, 0, 0, -0.30*sz_s, 1);
+    // Warm amber recessed wall LED strips (3 per side + bulkhead!)
+    for (const ss of [-1,1]) for (const ly of [-0.72,0,0.72]) bmH.addBox(0.018*sx_s, 0.14*sy_s, 0.022*sz_s, ss*(apX-0.012*sx_s), ly*sy_s, -0.105*sz_s, 4);
+    bmH.addBox(0.14*sx_s, 0.018*sy_s, 0.022*sz_s, -0.22*sx_s, -apY+0.012*sy_s, -0.105*sz_s, 4);
+    bmH.addBox(0.14*sx_s, 0.018*sy_s, 0.022*sz_s,  0.22*sx_s, -apY+0.012*sy_s, -0.105*sz_s, 4);
+    // 6 Octagonal Chamfered VLS Launch Cells + Ogive Warheads with silver guidance bands!
+    for (const cy of [-0.72*sy_s, 0, 0.72*sy_s]) {
+      for (const cx of [-0.238*sx_s, 0.238*sx_s]) {
+        const hw=0.215*sx_s, hl=0.330*sy_s, ch=0.068*sx_s;
+        const oct = (sc) => [[-hw*sc+ch*sc,-hl*sc],[hw*sc-ch*sc,-hl*sc],[hw*sc,-hl*sc+ch*sc],[hw*sc,hl*sc-ch*sc],[hw*sc-ch*sc,hl*sc],[-hw*sc+ch*sc,hl*sc],[-hw*sc,hl*sc-ch*sc],[-hw*sc,-hl*sc+ch*sc]].map(([px,py])=>[cx+px,cy+py]);
+        bmH.addPolyLayers([[-0.28*sz_s, oct(1.0)], [-0.18*sz_s, oct(0.94)]], 1);
+        bmH.addCylinder(0.125*sx_s, 0.045*sx_s, 0.16*sz_s, 14, cx, cy, -0.18*sz_s, 1, 'Z');
+        bmH.addCylinder(0.105*sx_s, 0.095*sx_s, 0.028*sz_s, 14, cx, cy, -0.145*sz_s, 0, 'Z');
+      }
+    }
+    const mH = bmH.upload(); totalTris += mH.tris;
+
+    // Two Independent Flush Sliding Doors (top face EXACT Z = 0.000!) with Split Confederation Blue V-Chevron!
+    const dw = 0.488*sx_s, dl = apY*2 - 0.012*sy_s, dt = 0.030*sz_s;
+    const mkDoor = (sx) => {
+      const bmD = new MeshBuilder(30);
+      const cx = sx * (0.006*sx_s + dw*0.5);
+      bmD.addBox(dw, dl, dt, cx, 0, -dt*0.5, 0);
+      // Flush Confederation Blue V-chevron half
+      const xin = sx*0.008*sx_s, xout = sx*0.490*sx_s;
+      const a=b2g(sx<0?xout:xin, sx<0?0.26*sy_s:-0.06*sy_s, 0.00025);
+      const b=b2g(sx<0?xin:xout, sx<0?-0.06*sy_s:0.26*sy_s, 0.00025);
+      const c=b2g(sx<0?xin:xout, (sx<0?-0.06:0.26)*sy_s+0.17*sy_s, 0.00025);
+      const d=b2g(sx<0?xout:xin, (sx<0?0.26:-0.06)*sy_s+0.17*sy_s, 0.00025);
+      bmD.pushQuad(a,b,c,d,2);
+      const m = bmD.upload(); totalTris += m.tris; return m;
+    };
+    const baseN = new Node(`${id}_BASE`, mH, b2g(...loc), rot);
+    const dL = baseN.add(new Node(`${id}_DOOR_L`, mkDoor(-1), [0,0,0]));
+    const dR = baseN.add(new Node(`${id}_DOOR_R`, mkDoor( 1), [0,0,0]));
+    shipRoot.add(baseN);
+    const cells = [];
+    for (const cy of [-0.72*sy_s, 0, 0.72*sy_s]) {
+      for (const cx of [-0.238*sx_s, 0.238*sx_s]) cells.push(b2g(cx, cy, -0.02*sz_s));
+    }
+    bays.push({ id, baseN, dL, dR, cells, w: sx_s, slideX: 0.545*sx_s, dropY: -0.048*sz_s, amt: 0, salvoHold: 0 });
+  }
+
+  makeFlushMissileBay('MISSILE_BAY_01', [-0.0132, -0.262, fwdDeckZ(-0.262)], [FWD_PITCH_GLTF, 0, 0], [0.0142, 0.036]);
+  makeFlushMissileBay('MISSILE_BAY_02', [ 0.0132, -0.262, fwdDeckZ(-0.262)], [FWD_PITCH_GLTF, 0, 0], [0.0142, 0.036]);
+  makeFlushMissileBay('MISSILE_BAY_03', [-0.0165, -0.198, fwdDeckZ(-0.198)], [FWD_PITCH_GLTF, 0, 0], [0.0160, 0.040]);
+  makeFlushMissileBay('MISSILE_BAY_04', [ 0.0165, -0.198, fwdDeckZ(-0.198)], [FWD_PITCH_GLTF, 0, 0], [0.0160, 0.040]);
+  makeFlushMissileBay('MISSILE_BAY_05', [ 0.0000, -0.247, fwdVentralZ(-0.247)], [FWD_VENTRAL_PITCH_GLTF, 0, Math.PI], [0.0180, 0.046]);
+
+  // Upgraded Photorealistic Rotating Horizontal Phased-Array Sensor & Fixed Swept-Back Comm Mast (1-to-1 Master Parity!)
+  const sensorBaseNode = (() => {
+    const bmB = new MeshBuilder(42);
+    bmB.addCylinder(0.0074, 0.0074, 0.0020, 32, 0, 0, 0.0010, 1, 'Z');
+    bmB.addCylinder(0.0076, 0.0068, 0.0008, 32, 0, 0, 0.0023, 0, 'Z');
+    bmB.addCylinder(0.0062, 0.0060, 0.0005, 32, 0, 0, 0.0026, 1, 'Z');
+    for (const sx of [-1, 1]) bmB.addBox(0.0007, 0.0015, 0.00035, sx*0.0072, 0, 0.00255, 4);
+    const mB = bmB.upload(); totalTris += mB.tris;
+    return shipRoot.add(new Node('SENSOR_ARRAY_01_BASE', mB, b2g(0, 0.215, 0.068)));
+  })();
+
+  const sensorNode = (() => {
+    const bm = new MeshBuilder(42);
+    // Stepped dark-graphite rotary turntable pedestal + slip-ring collar + 4 bosses + yoke cradle
+    bm.addCylinder(0.0056, 0.0054, 0.0009, 32, 0, 0, 0.00045, 1, 'Z');
+    bm.addCylinder(0.0049, 0.0046, 0.0015, 32, 0, 0, 0.00165, 1, 'Z');
+    bm.addCylinder(0.0036, 0.0035, 0.0023, 28, 0, 0, 0.00355, 1, 'Z');
+    bm.addCylinder(0.0039, 0.0039, 0.00045, 28, 0, 0, 0.0028, 0, 'Z');
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI * 0.5 + Math.PI * 0.25;
+      bm.addBox(0.0009, 0.0009, 0.0016, Math.cos(a)*0.0045, Math.sin(a)*0.0045, 0.0015, 1, 0, 0, a);
+    }
+    bm.addCylinder(0.0043, 0.0045, 0.0011, 28, 0, 0, 0.00525, 1, 'Z');
+    bm.addBox(0.0112, 0.0052, 0.0009, 0, 0, 0.0060, 1);
+
+    // Sculpted horizontal phased-array radar bar (lofted 8-gon stations along X)
+    const xSt = [
+      [-0.0206, 0.0074, 0.0104, 0.0018, 0.0012, 0.0007],
+      [-0.0188, 0.0066, 0.0113, 0.0036, 0.0024, 0.0011],
+      [-0.0066, 0.0062, 0.0118, 0.0044, 0.0030, 0.0012],
+      [-0.0046, 0.0062, 0.0125, 0.0048, 0.0032, 0.0013],
+      [ 0.0046, 0.0062, 0.0125, 0.0048, 0.0032, 0.0013],
+      [ 0.0066, 0.0062, 0.0118, 0.0044, 0.0030, 0.0012],
+      [ 0.0188, 0.0066, 0.0113, 0.0036, 0.0024, 0.0011],
+      [ 0.0206, 0.0074, 0.0104, 0.0018, 0.0012, 0.0007],
+    ];
+    const bRings = xSt.map(([x, zb, zt, hy, hyt, chz]) => [
+      b2g(x,-hyt,zt), b2g(x,hyt,zt), b2g(x,hy,zt-chz), b2g(x,hy,zb+chz*0.72),
+      b2g(x,hyt,zb),  b2g(x,-hyt,zb), b2g(x,-hy,zb+chz*0.72), b2g(x,-hy,zt-chz),
+    ]);
+    for (let i = 0; i < bRings.length - 1; i++) {
+      const r0 = bRings[i], r1 = bRings[i + 1], isAp = (i >= 1 && i <= bRings.length - 3);
+      for (let j = 0; j < 8; j++) {
+        const jn = (j + 1) % 8;
+        bm.pushQuad(r0[j], r1[j], r1[jn], r0[jn], (isAp && (j === 2 || j === 6)) ? 1 : 0);
+      }
+    }
+    const cL = b2g(-0.0206, 0, 0.0089), cR = b2g(0.0206, 0, 0.0089);
+    for (let j = 0; j < 8; j++) {
+      const jn = (j + 1) % 8;
+      bm.pushTri(cL, bRings[0][j], bRings[0][jn], 0);
+      bm.pushTri(cR, bRings[bRings.length-1][jn], bRings[bRings.length-1][j], 0);
+    }
+
+    // Fine recessed dark-graphite phased-array micro-ribs + sloped upper/lower metallic framing lips (front & rear)
+    const barProf = (xv) => {
+      const ax = Math.abs(xv);
+      if (ax <= 0.0046) return [0.0048, 0.0125, 0.0062, 0.0013];
+      if (ax <= 0.0066) { const u=(ax-0.0046)/0.0020; return [0.0048-0.0004*u, 0.0125-0.0007*u, 0.0062, 0.0013-0.0001*u]; }
+      const u = Math.min(1, (ax-0.0066)/(0.0188-0.0066));
+      return [0.0044-0.0008*u, 0.0118-0.0005*u, 0.0062+0.0004*u, 0.0012-0.0001*u];
+    };
+    const lipXs = [-0.0187, -0.0066, -0.0046, 0.0046, 0.0066, 0.0187];
+    for (const sy of [-1, 1]) {
+      for (const isTop of [true, false]) {
+        const lr = lipXs.map(lx => {
+          const [hy, zt, zb, ch] = barProf(lx);
+          const ze = isTop ? (zt - ch) : (zb + ch * 0.72);
+          const zi = isTop ? (ze - 0.00028) : (ze + 0.00028);
+          const zlo = Math.min(ze, zi), zhi = Math.max(ze, zi);
+          const y0 = Math.min(sy*(hy-0.00010), sy*(hy+0.00024)), y1 = Math.max(sy*(hy-0.00010), sy*(hy+0.00024));
+          return [b2g(lx,y0,zlo), b2g(lx,y1,zlo), b2g(lx,y1,zhi), b2g(lx,y0,zhi)];
+        });
+        for (let i = 0; i < lr.length - 1; i++) for (let j = 0; j < 4; j++) bm.pushQuad(lr[i][j], lr[i][(j+1)%4], lr[i+1][(j+1)%4], lr[i+1][j], 0);
+        bm.pushQuad(lr[0][0], lr[0][3], lr[0][2], lr[0][1], 0);
+        bm.pushQuad(lr[lr.length-1][0], lr[lr.length-1][1], lr[lr.length-1][2], lr[lr.length-1][3], 0);
+      }
+      for (let si = 0; si < 34; si++) {
+        const tx = -0.0180 + (si / 33) * 0.0360;
+        const [hy, zt, zb, ch] = barProf(tx);
+        const sh = Math.max(0.0014, (zt - ch) - (zb + ch * 0.72) - 0.00048);
+        const szc = 0.5 * ((zt - ch) + (zb + ch * 0.72));
+        bm.addBox(0.00024, 0.00022, sh, tx, sy*(hy+0.00004), szc, 1);
+      }
+    }
+    // Confederation Naval Blue center stripe wrapping over raised central hub crown & upper bevels
+    const bw = 0.00145, off = 0.00016;
+    const cProf = [[-0.0048-off, 0.0112], [-0.0032-off*0.6, 0.0125+off], [0.0032+off*0.6, 0.0125+off], [0.0048+off, 0.0112]];
+    for (let s = 0; s < 3; s++) {
+      const [y0, z0] = cProf[s], [y1, z1] = cProf[s + 1];
+      bm.pushQuad(b2g(-bw, y0, z0), b2g(bw, y0, z0), b2g(bw, y1, z1), b2g(-bw, y1, z1), 2);
+    }
+    const mS = bm.upload(); totalTris += mS.tris;
+    return sensorBaseNode.add(new Node('SENSOR_ARRAY_01', mS, b2g(0, 0, 0.0024)));
+  })();
+
+  const commNode = (() => {
+    const bm = new MeshBuilder(42);
+    // 1. Flush beveled trapezoidal mounting collar + amber operational indicator pips
+    bm.addBox(0.0074, 0.0170, 0.0020, 0, -0.0006, 0.0010, 1);
+    bm.addPrismTaper(-0.0040, 0.0040, -0.0094, 0.0080, 0.0020, 0.0033, 0.84, 0.90, 0);
+    bm.addBox(0.0014, 0.0006, 0.00035, 0, -0.0090, 0.0025, 4);
+    bm.addBox(0.0014, 0.0006, 0.00035, 0,  0.0077, 0.0025, 4);
+    // 2. Swept-back tapered vertical fin housing (z=0.0031..0.0242)
+    const fSt = [
+      [0.0031, -0.0084, 0.0070, 0.0030, 0.0012],
+      [0.0115, -0.0044, 0.0068, 0.0024, 0.0010],
+      [0.0233,  0.0011, 0.0063, 0.0016, 0.0007],
+      [0.0242,  0.0017, 0.0058, 0.00125, 0.0005],
+    ];
+    bm.addPolyLayers(fSt.map(([z, yf, yb, hx, chy]) => [z, [
+      [-hx*0.65, yf], [hx*0.65, yf], [hx, yf+chy], [hx, yb-chy],
+      [hx*0.65, yb], [-hx*0.65, yb], [-hx, yb-chy], [-hx, yf+chy],
+    ]]), 0);
+    // 3. Parallel swept dark-graphite avionics channels & thin Confederation Blue stripes on BOTH flanks
+    const fFlank = (t, dy, xo) => [0.0030 + (0.0016-0.0030)*t + xo, -0.0084 + (0.0011+0.0084)*t + dy, 0.0031 + (0.0233-0.0031)*t];
+    for (const sx of [-1, 1]) {
+      for (const [d0b, d1b, d0t, d1t, mi, th] of [
+        [0.0018, 0.0038, 0.0010, 0.0022, 1, 0.00022],
+        [0.0044, 0.0052, 0.0026, 0.0031, 2, 0.00020],
+      ]) {
+        const p00 = fFlank(0.02, d0b, th), p10 = fFlank(0.02, d1b, th), p11 = fFlank(0.94, d1t, th), p01 = fFlank(0.94, d0t, th);
+        const a = b2g(sx*p00[0], p00[1], p00[2]), b = b2g(sx*p10[0], p10[1], p10[2]), c = b2g(sx*p11[0], p11[1], p11[2]), d = b2g(sx*p01[0], p01[1], p01[2]);
+        if (sx > 0) bm.pushQuad(a, b, c, d, mi); else bm.pushQuad(d, c, b, a, mi);
+      }
+    }
+    // 4. Flush stepped horizontal recessed electronic transponder louver bands along upper aft edge
+    for (let pi = 0; pi < 6; pi++) {
+      const t = 0.48 + (pi / 5) * 0.46;
+      const z = 0.0031 + (0.0233-0.0031)*t, yb = 0.0070 + (0.0063-0.0070)*t, hx = 0.0030 + (0.0016-0.0030)*t;
+      bm.addBox(hx*1.94, 0.0012, 0.00032, 0, yb - 0.00072, z, 1);
+      bm.addBox(hx*2.02, 0.0010, 0.00048, 0, yb - 0.00058, z + 0.00042, 0);
+    }
+    // 5. Crisp mid-lower aft horizontal stabilizer / dipole finlet blade (outward CCW winding!)
+    const fr0 = [b2g(-0.0018,0.0062,0.0110), b2g(0.0018,0.0062,0.0110), b2g(0.0018,0.0062,0.0118), b2g(-0.0018,0.0062,0.0118)];
+    const fr1 = [b2g(-0.0006,0.0108,0.0112), b2g(0.0006,0.0108,0.0112), b2g(0.0006,0.0108,0.0116), b2g(-0.0006,0.0108,0.0116)];
+    for (let j = 0; j < 4; j++) bm.pushQuad(fr0[j], fr1[j], fr1[(j+1)%4], fr0[(j+1)%4], 0);
+    bm.pushQuad(fr1[0], fr1[3], fr1[2], fr1[1], 0);
+    // 6. Twin vertical metallic aerial whips + subtle blinking red navigation light beacon!
+    bm.addCylinder(0.00055, 0.00042, 0.0008, 12, 0, 0.0025, 0.0245, 1, 'Z');
+    bm.addCylinder(0.00028, 0.00014, 0.0062, 10, 0, 0.0025, 0.0279, 0, 'Z');
+    bm.addCylinder(0.00060, 0.00046, 0.0009, 12, 0, 0.0047, 0.02455, 1, 'Z');
+    bm.addCylinder(0.00030, 0.00015, 0.0108, 10, 0, 0.0047, 0.0303, 0, 'Z');
+    bm.addCylinder(0.00046, 0.00038, 0.00086, 12, 0, 0.0047, 0.03585, 8, 'Z');
+    const mC = bm.upload(); totalTris += mC.tris;
+    return shipRoot.add(new Node('COMM_ANTENNA_01', mC, b2g(0, 0.282, 0.068)));
+  })();
+  const commNavLightWorld = b2g(0, 0.282 + 0.0047, 0.068 + 0.03585);
+
+  const bmBolt=new MeshBuilder(10); bmBolt.addBox(0.0022,0.068,0.0022,0,0,0,5);
+  const boltMesh = bmBolt.upload(); const bolts = [];
+
+  // 3D Confederation Guided Torpedo/Missile mesh (aligned along +Z_gltf = -Y_blender!)
+  const bmMsl = new MeshBuilder(40);
+  bmMsl.addCylinder(0.0020, 0.0020, 0.016, 10, 0,  0.000, 0, 1, 'Y'); // Graphite fuselage
+  bmMsl.addCylinder(0.0020, 0.0003, 0.007, 10, 0, -0.0115, 0, 0, 'Y'); // Titanium ogive nosecone
+  bmMsl.addCylinder(0.0021, 0.0021, 0.0022, 10, 0, -0.0068, 0, 2, 'Y'); // Confederation Blue band
+  bmMsl.addBox(0.0062, 0.0038, 0.0005, 0, 0.0062, 0, 0); // Horizontal stabilizer fins
+  bmMsl.addBox(0.0005, 0.0038, 0.0062, 0, 0.0062, 0, 0); // Vertical stabilizer fins
+  bmMsl.addCylinder(0.0015, 0.0021, 0.0035, 10, 0,  0.0095, 0, 7, 'Y'); // Glowing ice-blue/white plasma nozzle core
+  const missileMesh = bmMsl.upload();
+
+  const pickNodes = []; shipRoot.collectMeshes(pickNodes);
+
+  // ---- Raycast & 3D Markup Pins ----
+  function rayTri(ro, rd, v0, v1, v2) {
+    const e1x=v1[0]-v0[0],e1y=v1[1]-v0[1],e1z=v1[2]-v0[2], e2x=v2[0]-v0[0],e2y=v2[1]-v0[1],e2z=v2[2]-v0[2];
+    const hx=rd[1]*e2z-rd[2]*e2y, hy=rd[2]*e2x-rd[0]*e2z, hz=rd[0]*e2y-rd[1]*e2x, a=e1x*hx+e1y*hy+e1z*hz;
+    if (Math.abs(a)<1e-7) return -1;
+    const f=1/a, sx=ro[0]-v0[0], sy=ro[1]-v0[1], sz=ro[2]-v0[2], u=f*(sx*hx+sy*hy+sz*hz);
+    if (u<0||u>1) return -1;
+    const qx=sy*e1z-sz*e1y, qy=sz*e1x-sx*e1z, qz=sx*e1y-sy*e1x, v=f*(rd[0]*qx+rd[1]*qy+rd[2]*qz);
+    if (v<0||u+v>1) return -1;
+    const t=f*(e2x*qx+e2y*qy+e2z*qz); return t>0.001?t:-1;
+  }
+  function classifyRegion(nodeName, p) {
+    if (nodeName !== 'HULL_STATIC') return nodeName;
+    if (Math.hypot(p[0],p[1])>0.14 && Math.abs(p[2]+0.324)<0.03) return 'WARP_RING';
+    if (Math.abs(p[0])>0.14) return p[0]<0?'PORT_NACELLE':'STBD_NACELLE';
+    if (p[1]>0.042 && p[2]<-0.09) return 'BRIDGE_SUPERSTRUCTURE';
+    if (p[2]>0.22) return 'FORWARD_BOW_HULL';
+    return 'CENTRAL_HULL';
+  }
+
+  let markupMode = false, pins = [], nextPinId = 1, selectedPinId = null, lastVP = M4.ident();
+  btnMarkupMode.addEventListener('click', () => {
+    markupMode = !markupMode;
+    btnMarkupMode.textContent = markupMode ? '✓ Markup Mode: ON (Click Ship)' : '+ Markup Mode: OFF';
+    btnMarkupMode.className = markupMode ? 'px-2.5 py-1 rounded bg-amber-500 text-black font-bold transition' : 'px-2.5 py-1 rounded bg-red-600 text-white font-semibold hover:bg-red-500 transition';
+    canvas.classList.toggle('markup-cursor', markupMode);
+    markupBanner.classList.toggle('hidden', !markupMode);
+    if (markupMode) markupPanel.classList.remove('hidden');
+  });
+  document.getElementById('btnTogglePanel').addEventListener('click', () => markupPanel.classList.toggle('hidden'));
+
+  function renderPinList() {
+    pinCountEl.textContent = String(pins.length);
+    if (pins.length === 0) {
+      pinList.innerHTML = `<div class="text-[var(--muted-foreground)] p-2 rounded border border-dashed border-[var(--border)] leading-relaxed">No pins yet. Click <strong>+ Markup Mode</strong> above, then click anywhere on the ship.</div>`;
+      return;
+    }
+    pinList.innerHTML = '';
+    for (const pin of pins) {
+      const card = document.createElement('div');
+      card.className = `p-2 rounded border ${pin.id===selectedPinId?'border-amber-400 bg-[var(--background)]':'border-[var(--border)] bg-[var(--background)]/60'} space-y-1.5`;
+      card.innerHTML = `<div class="flex items-center justify-between gap-1"><button data-focus="${pin.id}" class="flex items-center gap-1.5 font-semibold text-[var(--foreground)] hover:underline text-left"><span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red-600 text-white text-[10px]">${pin.num}</span><span class="truncate max-w-[140px]">${pin.region}</span></button><button data-del="${pin.id}" class="text-[var(--muted-foreground)] hover:text-red-400 px-1">✕</button></div><div class="font-mono text-[10px] text-[var(--muted-foreground)]">pos (${pin.pos.map(v=>v.toFixed(3)).join(', ')})</div><textarea data-note="${pin.id}" rows="2" placeholder="Describe change..." class="w-full p-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] text-xs focus:outline-none">${pin.note}</textarea>`;
+      pinList.appendChild(card);
+    }
+    pinList.querySelectorAll('[data-note]').forEach((ta)=>ta.addEventListener('input',(e)=>{ const p=pins.find(x=>x.id===+e.target.dataset.note); if(p) p.note=e.target.value; }));
+    pinList.querySelectorAll('[data-del]').forEach((b)=>b.addEventListener('click',()=>{ pins=pins.filter(x=>x.id!==+b.dataset.del); pins.forEach((x,i)=>x.num=i+1); renderPinList(); }));
+    pinList.querySelectorAll('[data-focus]').forEach((b)=>b.addEventListener('click',()=>{ const p=pins.find(x=>x.id===+b.dataset.focus); if(!p)return; selectedPinId=p.id; cam.tTarget=[...p.pos]; cam.tDist=Math.min(cam.tDist,0.22); renderPinList(); }));
+  }
+
+  document.getElementById('btnCopyMarkup').addEventListener('click', async () => {
+    const txt = pins.length ? ['CONFEDERATION CRUISER — 3D MARKUP FEEDBACK:', ...pins.map(p=>`${p.num}. [${p.region} @ (${p.pos.map(v=>v.toFixed(3)).join(', ')})]: ${p.note.trim()||'(no note)'}`)].join('\n') : 'No markup pins placed yet.';
+    copyFallback.value = txt; copyFallback.classList.remove('hidden'); copyFallback.select();
+    try { await navigator.clipboard.writeText(txt); const b=document.getElementById('btnCopyMarkup'); b.textContent='✓ Copied! Paste in Chat'; setTimeout(()=>b.textContent='Copy Markup List for Chat',2000); } catch { document.execCommand('copy'); }
+  });
+  document.getElementById('btnClearPins').addEventListener('click', () => { pins=[]; selectedPinId=null; copyFallback.classList.add('hidden'); renderPinList(); });
+
+  function pickAtClientXY(cx, cy) {
+    const rect = canvas.getBoundingClientRect();
+    const ndcX = ((cx-rect.left)/rect.width)*2-1, ndcY = 1-((cy-rect.top)/rect.height)*2;
+    const invVP = M4.invert(lastVP);
+    const unproj = (z) => { const x=invVP[0]*ndcX+invVP[4]*ndcY+invVP[8]*z+invVP[12], y=invVP[1]*ndcX+invVP[5]*ndcY+invVP[9]*z+invVP[13], zz=invVP[2]*ndcX+invVP[6]*ndcY+invVP[10]*z+invVP[14], w=invVP[3]*ndcX+invVP[7]*ndcY+invVP[11]*z+invVP[15]; return [x/w,y/w,zz/w]; };
+    const pNear=unproj(-1), pFar=unproj(1); let dx=pFar[0]-pNear[0], dy=pFar[1]-pNear[1], dz=pFar[2]-pNear[2], dl=Math.hypot(dx,dy,dz)||1;
+    const rd=[dx/dl,dy/dl,dz/dl];
+    let bestT=Infinity, bestNode=null, bestPt=null;
+    for (const node of pickNodes) {
+      const m=node.world, tris=node.mesh.posTris;
+      for (let i=0; i<tris.length; i+=3) {
+        const t = rayTri(pNear, rd, M4.transformPoint(m,tris[i]), M4.transformPoint(m,tris[i+1]), M4.transformPoint(m,tris[i+2]));
+        if (t>0 && t<bestT) { bestT=t; bestNode=node; bestPt=[pNear[0]+rd[0]*t,pNear[1]+rd[1]*t,pNear[2]+rd[2]*t]; }
+      }
+    }
+    if (!bestPt) return;
+    const id=nextPinId++; pins.push({ id, num:pins.length+1, region:classifyRegion(bestNode.name,bestPt), pos:bestPt, note:'' });
+    selectedPinId=id; renderPinList(); pinList.querySelector(`textarea[data-note="${id}"]`)?.focus();
+  }
+
+  // ---- Camera & Controls ----
+  const cam = { yaw: 0.78, pitch: 0.34, dist: 0.62, target: [-0.005,0.025,-0.085], tYaw: 0.78, tPitch: 0.34, tDist: 0.62, tTarget: [-0.005,0.025,-0.085] };
+  const PRESETS = {
+    hero:     { yaw: 0.72,  pitch: 0.36, dist: 1.32, target: [0,0.01,0] },
+    ref:      { yaw: 0.80,  pitch: 0.34, dist: 0.58, target: [-0.005,0.025,-0.085] },
+    bridge:   { yaw: 0.76,  pitch: 0.25, dist: 0.145, target: [0,0.056,-0.114] },
+    windows:  { yaw: 1.18,  pitch: 0.14, dist: 0.23, target: [0.058,0.011,-0.050] },
+    nacelles: { yaw: 0.45,  pitch: 0.16, dist: 0.13, target: [0.184,0.002,-0.003] },
+    turret:   { yaw: 0.65,  pitch: 0.42, dist: 0.11, target: [0,0.044,0.072] },
+    bay:      { yaw: 0.48,  pitch: 0.68, dist: 0.12, target: [0,0.032,0.225] },
+    sensor:   { yaw: 1.02,  pitch: 0.14, dist: 0.145, target: [0,0.082,-0.246] },
+    stern:    { yaw: 2.85,  pitch: 0.24, dist: 0.80, target: [0,0.01,-0.32] },
+    top:      { yaw: 0.0,   pitch: 1.52, dist: 1.32, target: [0,0,0] },
+  };
+  // ---- Multi-Touch Gestures (1-finger orbit, pinch-to-zoom, 2-finger pan) + Desktop Mouse ----
+  const activePointers = new Map();
+  let dragMode = null, movedDist = 0, lastX = 0, lastY = 0;
+  let lastPinchDist = 0, lastPinchMidX = 0, lastPinchMidY = 0;
+  let singleTapCandidate = false;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, shift: e.shiftKey });
+    if (activePointers.size === 1) {
+      dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+      lastX = e.clientX; lastY = e.clientY; movedDist = 0;
+      singleTapCandidate = (e.button === 0 || e.pointerType === 'touch' || e.pointerType === 'pen');
+    } else if (activePointers.size === 2) {
+      dragMode = 'pinch';
+      singleTapCandidate = false;
+      const pts = Array.from(activePointers.values());
+      lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      lastPinchMidX = (pts[0].x + pts[1].x) * 0.5;
+      lastPinchMidY = (pts[0].y + pts[1].y) * 0.5;
+    }
+  });
+  canvas.addEventListener('pointermove', e => {
+    const rec = activePointers.get(e.pointerId);
+    if (!rec) return;
+    rec.x = e.clientX; rec.y = e.clientY;
+    if (activePointers.size === 1 && (dragMode === 'orbit' || dragMode === 'pan')) {
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      movedDist += Math.hypot(dx, dy); lastX = e.clientX; lastY = e.clientY;
+      if (dragMode === 'orbit') {
+        cam.tYaw -= dx * 0.007;
+        cam.tPitch = Math.max(-1.48, Math.min(1.52, cam.tPitch + dy * 0.007));
+      } else {
+        const ps = cam.tDist * 0.0014;
+        cam.tTarget[0] -= Math.cos(cam.yaw) * dx * ps;
+        cam.tTarget[2] += Math.sin(cam.yaw) * dx * ps;
+        cam.tTarget[1] += dy * ps;
+      }
+    } else if (activePointers.size >= 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      const midX = (pts[0].x + pts[1].x) * 0.5;
+      const midY = (pts[0].y + pts[1].y) * 0.5;
+      if (lastPinchDist > 1) {
+        const ratio = lastPinchDist / dist;
+        cam.tDist = Math.max(0.05, Math.min(4.0, cam.tDist * ratio));
+      }
+      const mdx = midX - lastPinchMidX, mdy = midY - lastPinchMidY;
+      const ps = cam.tDist * 0.0016;
+      cam.tTarget[0] -= Math.cos(cam.yaw) * mdx * ps;
+      cam.tTarget[2] += Math.sin(cam.yaw) * mdx * ps;
+      cam.tTarget[1] += mdy * ps;
+      lastPinchDist = dist; lastPinchMidX = midX; lastPinchMidY = midY;
+    }
+  });
+  function onPointerEnd(e, isCancel) {
+    const wasSingle = activePointers.size === 1 && singleTapCandidate;
+    activePointers.delete(e.pointerId);
+    if (activePointers.size === 0) {
+      if (!isCancel && wasSingle && movedDist < 8 && markupMode) pickAtClientXY(e.clientX, e.clientY);
+      dragMode = null; lastPinchDist = 0; singleTapCandidate = false;
+    } else if (activePointers.size === 1) {
+      const rem = Array.from(activePointers.values())[0];
+      dragMode = 'orbit'; lastX = rem.x; lastY = rem.y; lastPinchDist = 0; singleTapCandidate = false;
+    }
+  }
+  canvas.addEventListener('pointerup', e => onPointerEnd(e, false));
+  canvas.addEventListener('pointercancel', e => onPointerEnd(e, true));
+  canvas.addEventListener('wheel', e => { e.preventDefault(); cam.tDist = Math.max(0.05, Math.min(4.0, cam.tDist * (1 + e.deltaY * 0.001))); }, { passive: false });
+
+  if (btnToggleControls && controlsFooter) {
+    btnToggleControls.addEventListener('click', () => {
+      const hidden = controlsFooter.classList.toggle('hidden');
+      btnToggleControls.textContent = hidden ? 'Controls' : 'Hide Controls';
+    });
+  }
+
+  let baysOpen=false, sensorYaw=1.25, sensorScanPhase=0;
+  const btnLaunchSalvo=document.getElementById('btnLaunchSalvo');
+  const btnBays=document.getElementById('btnBays'), slYaw=document.getElementById('slYaw'), slPitch=document.getElementById('slPitch'), slThrottle=document.getElementById('slThrottle');
+  const chkLowAmbient=document.getElementById('chkLowAmbient'), chkEmergency=document.getElementById('chkEmergency');
+  const chkTrack=document.getElementById('chkTrack'), chkActiveScan=document.getElementById('chkActiveScan'), chkOrbit=document.getElementById('chkOrbit'), chkWire=document.getElementById('chkWire');
+  function toggleBays() { baysOpen=!baysOpen; btnBays.textContent=baysOpen?'Slide Close Missile Bays':'Slide Open Missile Bays'; }
+  btnBays.addEventListener('click', toggleBays);
+  slYaw.addEventListener('input', ()=>chkTrack.checked=false); slPitch.addEventListener('input', ()=>chkTrack.checked=false);
+  document.getElementById('btnFire').addEventListener('click', () => {
+    for (const t of turrets) {
+      if (t.variant !== 'primary') continue;
+      t.recoilL = 1.0; t.recoilR = 1.0;
+      for (const bn of [t.barL_N, t.barR_N]) {
+        const p0 = M4.transformPoint(bn.world, [0, 0, t.barLen]), p1 = M4.transformPoint(bn.world, [0, 0, t.barLen+1]);
+        const dir = [p1[0]-p0[0], p1[1]-p0[1], p1[2]-p0[2]];
+        bolts.push({ pos: p0, dir, life: 1.0, rotY: Math.atan2(dir[0],dir[2]), rotX: -Math.asin(Math.max(-1,Math.min(1,dir[1]))) });
+      }
+    }
+  });
+
+  // ---- Single-Bay Sequential Hot-Launch Ice-Blue/White Plasma VLS System ----
+  const pendingLaunches = [], activeMissiles = [], deckRings = [], tubeFlares = [], ventStreaks = [], tubeTorches = [];
+  let nextSalvoBayIdx = 0;
+  let launchFlashPos = [0, 0.04, 0.25], launchFlashPower = 0;
+
+  function updateSalvoBtnLabel() {
+    const num = nextSalvoBayIdx + 1;
+    btnLaunchSalvo.textContent = num === 5 ? 'Launch Salvo (Bay 5 Ventral)' : `Launch Salvo (Bay ${num})`;
+  }
+  function triggerSingleBaySalvo(bayIdx = nextSalvoBayIdx) {
+    const bay = bays[bayIdx % bays.length];
+    nextSalvoBayIdx = (bayIdx + 1) % bays.length;
+    updateSalvoBtnLabel();
+    const doorOpenDelay = bay.amt > 0.85 ? 0.05 : 0.34;
+    const cellStagger = 0.13;
+    bay.salvoHold = Math.max(bay.salvoHold, doorOpenDelay + 5 * cellStagger + 0.52);
+    for (let c = 0; c < bay.cells.length; c++) {
+      pendingLaunches.push({ bay, cellIdx: c, delay: doorOpenDelay + c * cellStagger });
+    }
+  }
+  btnLaunchSalvo.addEventListener('click', () => triggerSingleBaySalvo());
+
+  function spawnHotLaunchMissile(bay, cellIdx) {
+    const m = bay.baseN.world;
+    const localPos = bay.cells[cellIdx];
+    const p0 = M4.transformPoint(m, localPos);
+    const pN = M4.transformPoint(m, [localPos[0], localPos[1] + 1, localPos[2]]);
+    const pU = M4.transformPoint(m, [localPos[0] + 1, localPos[1], localPos[2]]);
+    const pV = M4.transformPoint(m, [localPos[0], localPos[1], localPos[2] + 1]);
+    const nrm = [pN[0]-p0[0], pN[1]-p0[1], pN[2]-p0[2]];
+    const uAx = [pU[0]-p0[0], pU[1]-p0[1], pU[2]-p0[2]];
+    const vAx = [pV[0]-p0[0], pV[1]-p0[1], pV[2]-p0[2]];
+    const nl = Math.hypot(...nrm) || 1; nrm[0]/=nl; nrm[1]/=nl; nrm[2]/=nl;
+    const ul = Math.hypot(...uAx) || 1; uAx[0]/=ul; uAx[1]/=ul; uAx[2]/=ul;
+    const vl = Math.hypot(...vAx) || 1; vAx[0]/=vl; vAx[1]/=vl; vAx[2]/=vl;
+
+    launchFlashPos = [p0[0] + nrm[0]*0.015, p0[1] + nrm[1]*0.015, p0[2] + nrm[2]*0.015];
+    launchFlashPower = 3.8;
+
+    deckRings.push({
+      pos: [p0[0] + nrm[0]*0.0022, p0[1] + nrm[1]*0.0022, p0[2] + nrm[2]*0.0022],
+      uAx: [...uAx], vAx: [...vAx], age: 0, maxAge: 0.34, r0: 0.003, r1: 0.040 + bay.w * 0.85,
+    });
+    tubeFlares.push({
+      pos: [p0[0] + nrm[0]*0.006, p0[1] + nrm[1]*0.006, p0[2] + nrm[2]*0.006],
+      age: 0, maxAge: 0.28, size: 0.028 + bay.w * 0.85,
+    });
+    tubeTorches.push({
+      base: [p0[0] + nrm[0]*0.001, p0[1] + nrm[1]*0.001, p0[2] + nrm[2]*0.001],
+      nrm: [...nrm], age: 0, maxAge: 0.26, height: 0.036 + bay.w * 0.65, width: 0.0065,
+    });
+    for (let k = 0; k < 12; k++) {
+      const ang = (k / 12) * Math.PI * 2 + (Math.random() - 0.5) * 0.30;
+      const ca = Math.cos(ang), sa = Math.sin(ang), lift = 0.12 + Math.random() * 0.22;
+      const spd = 0.16 + Math.random() * 0.14;
+      const vx = (uAx[0]*ca + vAx[0]*sa + nrm[0]*lift) * spd;
+      const vy = (uAx[1]*ca + vAx[1]*sa + nrm[1]*lift) * spd;
+      const vz = (uAx[2]*ca + vAx[2]*sa + nrm[2]*lift) * spd;
+      ventStreaks.push({
+        pos: [p0[0] + nrm[0]*0.0028, p0[1] + nrm[1]*0.0028, p0[2] + nrm[2]*0.0028],
+        vel: [vx, vy, vz], age: 0, maxAge: 0.25 + Math.random() * 0.12, width: 0.0022 + Math.random()*0.0012,
+      });
+    }
+    const spreadX = ((cellIdx % 2 === 0 ? -1 : 1) * (0.04 + Math.random() * 0.02)) + (bay.id === 'MISSILE_BAY_01' || bay.id === 'MISSILE_BAY_03' ? -0.045 : bay.id === 'MISSILE_BAY_05' ? 0 : 0.045);
+    const spreadY = (nrm[1] > 0 ? 0.04 : -0.03) + (Math.random() - 0.5) * 0.025;
+    const tgtDirLen = Math.hypot(spreadX, spreadY, 1.0);
+    const tgtDir = [spreadX / tgtDirLen, spreadY / tgtDirLen, 1.0 / tgtDirLen];
+    const initSpeed = 0.28;
+    activeMissiles.push({
+      pos: [p0[0] + nrm[0]*0.002, p0[1] + nrm[1]*0.002, p0[2] + nrm[2]*0.002],
+      vel: [nrm[0]*initSpeed, nrm[1]*initSpeed, nrm[2]*initSpeed],
+      tgtDir, age: 0, maxAge: 2.8,
+      trail: [[p0[0], p0[1], p0[2]]],
+      trailTimer: 0,
+    });
+  }
+
+  function applyPreset(name) {
+    const p=PRESETS[name]; if(!p)return;
+    cam.tYaw=p.yaw; cam.tPitch=p.pitch; cam.tDist=p.dist; cam.tTarget=[...p.target];
+    if (name==='bay' && !baysOpen) toggleBays();
+    if (name==='launch') triggerSingleBaySalvo();
+    document.querySelectorAll('#camButtons button').forEach(b=>{
+      b.className = b.dataset.cam===name
+        ? 'shrink-0 whitespace-nowrap px-2 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium'
+        : 'shrink-0 whitespace-nowrap px-2 py-1 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90';
+    });
+  }
+  document.querySelectorAll('#camButtons button').forEach(b=>b.addEventListener('click', ()=>applyPreset(b.dataset.cam)));
+
+  // ---- Tier 3 Canvas 2D Software 3D Fallback Renderer (Zero-WebGL iOS compatibility) ----
+  const SW_L0 = (() => { const l = Math.hypot(-0.62, 0.88, 0.68); return [-0.62/l, 0.88/l, 0.68/l]; })();
+  const SW_L1 = (() => { const l = Math.hypot(0.78, 0.38, -0.55); return [0.78/l, 0.38/l, -0.55/l]; })();
+  function renderCanvas2D(w, h, vp, eye, tSec, ambScale, navRedBlink, navTipBlink) {
+    const c = ctx2d;
+    const bgR = chkLowAmbient.checked ? 2 : Math.round(bgCol[0] * 255);
+    const bgG = chkLowAmbient.checked ? 4 : Math.round(bgCol[1] * 255);
+    const bgB = chkLowAmbient.checked ? 8 : Math.round(bgCol[2] * 255);
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = `rgb(${bgR},${bgG},${bgB})`;
+    c.fillRect(0, 0, w, h);
+
+    const triList = [];
+    const throttle = (+slThrottle.value) / 100.0;
+    const emergency = chkEmergency.checked;
+    const wire = chkWire.checked;
+    const hw = w * 0.5, hh = h * 0.5;
+
+    function pushMeshSW(swData, worldM) {
+      const m0=worldM[0],m1=worldM[1],m2=worldM[2],m4=worldM[4],m5=worldM[5],m6=worldM[6],m8=worldM[8],m9=worldM[9],m10=worldM[10],m12=worldM[12],m13=worldM[13],m14=worldM[14];
+      const v0=vp[0],v1=vp[1],v2=vp[2],v3=vp[3],v4=vp[4],v5=vp[5],v6=vp[6],v7=vp[7],v8=vp[8],v9=vp[9],v10=vp[10],v11=vp[11],v12=vp[12],v13=vp[13],v14=vp[14],v15=vp[15];
+      for (let i = 0; i < swData.length; i += 27) {
+        const ax=swData[i], ay=swData[i+1], az=swData[i+2];
+        const bx=swData[i+9], by=swData[i+10], bz=swData[i+11];
+        const cx=swData[i+18], cy=swData[i+19], cz=swData[i+20];
+
+        const wx0=m0*ax+m4*ay+m8*az+m12, wy0=m1*ax+m5*ay+m9*az+m13, wz0=m2*ax+m6*ay+m10*az+m14;
+        const wx1=m0*bx+m4*by+m8*bz+m12, wy1=m1*bx+m5*by+m9*bz+m13, wz1=m2*bx+m6*by+m10*bz+m14;
+        const wx2=m0*cx+m4*cy+m8*cz+m12, wy2=m1*cx+m5*cy+m9*cz+m13, wz2=m2*cx+m6*cy+m10*cz+m14;
+
+        const pw0 = v3*wx0+v7*wy0+v11*wz0+v15;
+        const pw1 = v3*wx1+v7*wy1+v11*wz1+v15;
+        const pw2 = v3*wx2+v7*wy2+v11*wz2+v15;
+        if (pw0 <= 0.005 || pw1 <= 0.005 || pw2 <= 0.005) continue;
+
+        const nx0=(v0*wx0+v4*wy0+v8*wz0+v12)/pw0, ny0=(v1*wx0+v5*wy0+v9*wz0+v13)/pw0, nz0=(v2*wx0+v6*wy0+v10*wz0+v14)/pw0;
+        const nx1=(v0*wx1+v4*wy1+v8*wz1+v12)/pw1, ny1=(v1*wx1+v5*wy1+v9*wz1+v13)/pw1, nz1=(v2*wx1+v6*wy1+v10*wz1+v14)/pw1;
+        const nx2=(v0*wx2+v4*wy2+v8*wz2+v12)/pw2, ny2=(v1*wx2+v5*wy2+v9*wz2+v13)/pw2, nz2=(v2*wx2+v6*wy2+v10*wz2+v14)/pw2;
+
+        // Backface cull strictly in NDC space (Y-up CCW = positive cross product)
+        if (!wire && ((nx1-nx0)*(ny2-ny0) - (ny1-ny0)*(nx2-nx0)) <= 0) continue;
+        if (nz0 > 1 && nz1 > 1 && nz2 > 1) continue;
+        if (nz0 < -1 && nz1 < -1 && nz2 < -1) continue;
+
+        const lnx=swData[i+3], lny=swData[i+4], lnz=swData[i+5];
+        let wnx=m0*lnx+m4*lny+m8*lnz, wny=m1*lnx+m5*lny+m9*lnz, wnz=m2*lnx+m6*lny+m10*lnz;
+        const nl = Math.hypot(wnx, wny, wnz) || 1; wnx/=nl; wny/=nl; wnz/=nl;
+        const uAvg = (swData[i+6] + swData[i+15] + swData[i+24]) / 3;
+        const vAvg = (swData[i+7] + swData[i+16] + swData[i+25]) / 3;
+        const mat = Math.round(swData[i+8]);
+
+        triList.push({
+          x0: (nx0+1)*hw, y0: (1-ny0)*hh,
+          x1: (nx1+1)*hw, y1: (1-ny1)*hh,
+          x2: (nx2+1)*hw, y2: (1-ny2)*hh,
+          z: (nz0 + nz1 + nz2) * 0.33333,
+          nx: wnx, ny: wny, nz: wnz,
+          mx: (wx0+wx1+wx2)*0.33333, my: (wy0+wy1+wy2)*0.33333, mz: (wz0+wz1+wz2)*0.33333,
+          u: uAvg, v: vAvg, mat
+        });
+      }
+    }
+
+    function walkSW(node) {
+      if (node.mesh && node.mesh.swData) pushMeshSW(node.mesh.swData, node.world);
+      for (const ch of node.children) walkSW(ch);
+    }
+    walkSW(shipRoot);
+
+    for (const b of bolts) {
+      if (boltMesh.swData) pushMeshSW(boltMesh.swData, M4.mul(M4.mul(M4.translate(b.pos[0],b.pos[1],b.pos[2]), M4.rotY(b.rotY)), M4.rotX(b.rotX)));
+    }
+    for (const ms of activeMissiles) {
+      if (missileMesh.swData) {
+        const vl = Math.hypot(ms.vel[0], ms.vel[1], ms.vel[2]) || 1;
+        const rotY = Math.atan2(ms.vel[0]/vl, ms.vel[2]/vl), rotX = -Math.asin(Math.max(-1, Math.min(1, ms.vel[1]/vl)));
+        pushMeshSW(missileMesh.swData, M4.mul(M4.mul(M4.translate(ms.pos[0], ms.pos[1], ms.pos[2]), M4.rotY(rotY)), M4.rotX(rotX)));
+      }
+    }
+
+    triList.sort((a, b) => b.z - a.z);
+
+    if (wire) {
+      c.strokeStyle = 'rgba(107, 209, 255, 0.72)';
+      c.lineWidth = 0.8;
+      c.beginPath();
+      for (let i = 0; i < triList.length; i++) {
+        const t = triList[i];
+        c.moveTo(t.x0, t.y0); c.lineTo(t.x1, t.y1); c.lineTo(t.x2, t.y2); c.closePath();
+      }
+      c.stroke();
+      return;
+    }
+
+    const cl = (x) => x <= 0 ? 0 : (x >= 255 ? 255 : x | 0);
+    for (let i = 0; i < triList.length; i++) {
+      const t = triList[i];
+      const ndl0 = Math.max(0, t.nx*SW_L0[0] + t.ny*SW_L0[1] + t.nz*SW_L0[2]);
+      const ndl1 = Math.max(0, t.nx*SW_L1[0] + t.ny*SW_L1[1] + t.nz*SW_L1[2]);
+      let vx = eye[0]-t.mx, vy = eye[1]-t.my, vz = eye[2]-t.mz;
+      const vl = Math.hypot(vx, vy, vz) || 1; vx/=vl; vy/=vl; vz/=vl;
+      let hx = vx+SW_L0[0], hy = vy+SW_L0[1], hz = vz+SW_L0[2];
+      const hl = Math.hypot(hx, hy, hz) || 1;
+      const spec = Math.pow(Math.max(0, (t.nx*hx + t.ny*hy + t.nz*hz)/hl), 18);
+      const hemi = 0.24 + 0.16 * (t.ny * 0.5 + 0.5);
+      const shade = (hemi + ndl0 * 0.85 + ndl1 * 0.34) * ambScale;
+      const spAdd = spec * 0.58 * ambScale;
+
+      let r = 148, g = 160, b = 174, emR = 0, emG = 0, emB = 0;
+      const m = t.mat;
+      if (m === 0) {
+        const panel = ((Math.floor(t.u * 1.4) + Math.floor(t.v * 1.4)) & 1) ? 0.94 : 1.04;
+        r = 152 * panel; g = 164 * panel; b = 178 * panel;
+      } else if (m === 1) {
+        r = 46; g = 52; b = 60;
+      } else if (m === 2) {
+        r = 34; g = 74; b = 148;
+      } else if (m === 3) {
+        r = 140; g = 220; b = 255; emR = 135; emG = 215; emB = 255;
+      } else if (m === 4) {
+        r = 255; g = 136; b = 20; emR = 250; emG = 128; emB = 24;
+      } else if (m === 5) {
+        r = 45; g = 145; b = 255; emR = 40; emG = 140; emB = 255;
+      } else if (m === 6) {
+        const e = 0.35 + throttle * 0.65;
+        r = 18; g = 92; b = 248; emR = 22*e; emG = 110*e; emB = 255*e;
+      } else if (m === 7) {
+        const e = 0.40 + throttle * 0.75;
+        r = 185; g = 240; b = 255; emR = 165*e; emG = 232*e; emB = 255*e;
+      } else if (m === 8) {
+        const e = 0.35 + navRedBlink * 1.2;
+        r = 180; g = 20; b = 16; emR = 255*e; emG = 24*e; emB = 18*e;
+      } else if (m === 9) {
+        const fu = ((t.u % 1) + 1) % 1;
+        const pane = Math.floor(fu * 5);
+        if (emergency) {
+          const ep = 0.6 + 0.4 * Math.sin(tSec * 4.2 + pane);
+          r = 40; g = 18; b = 16; emR = 230*ep; emG = 58*ep; emB = 22*ep;
+        } else if (pane === 0) { r=45; g=38; b=30; emR=210; emG=156; emB=92; }
+        else if (pane === 1) { r=20; g=28; b=38; emR=28; emG=64; emB=105; }
+        else if (pane === 2) { r=42; g=52; b=66; emR=148; emG=194; emB=235; }
+        else if (pane === 3) { r=40; g=34; b=26; emR=170; emG=120; emB=68; }
+        else { r=34; g=42; b=52; emR=118; emG=150; emB=188; }
+      } else if (m === 10) {
+        if (emergency) {
+          const ep = 0.65 + 0.35 * Math.sin(tSec * 4.2);
+          r = 40; g = 16; b = 18; emR = 235*ep; emG = 48*ep; emB = 24*ep;
+        } else {
+          r = 22; g = 52; b = 98; emR = 46; emG = 142; emB = 235;
+        }
+      } else if (m === 11) {
+        r = 185; g = 216; b = 242; emR = 195; emG = 228; emB = 252;
+      } else if (m === 12) {
+        const e = 0.65 + navTipBlink * 0.7;
+        r = 220; g = 34; b = 22; emR = 255*e; emG = 48*e; emB = 28*e;
+      } else {
+        const e = 0.65 + navTipBlink * 0.7;
+        r = 24; g = 215; b = 76; emR = 42*e; emG = 255*e; emB = 96*e;
+      }
+
+      const rr = cl(r * shade + 255 * spAdd * (m === 0 ? 0.8 : 0.25) + emR);
+      const gg = cl(g * shade + 255 * spAdd * (m === 0 ? 0.82 : 0.25) + emG);
+      const bb = cl(b * shade + 255 * spAdd * (m === 0 ? 0.90 : 0.30) + emB);
+      const col = `rgb(${rr},${gg},${bb})`;
+      c.fillStyle = col; c.strokeStyle = col; c.lineWidth = 0.6;
+      c.beginPath();
+      c.moveTo(t.x0, t.y0); c.lineTo(t.x1, t.y1); c.lineTo(t.x2, t.y2); c.closePath();
+      c.fill(); c.stroke();
+    }
+
+    // Additive 2D radial glows for nav beacons, launch flares & missile trails
+    c.globalCompositeOperation = 'lighter';
+    const drawGlow = (worldPos, pxRad, rCol, gCol, bCol, alpha) => {
+      const [nx, ny, nz, pw] = M4.project(vp, worldPos);
+      if (pw <= 0.005 || nz < -1 || nz > 1) return;
+      const sx = (nx + 1) * hw, sy = (1 - ny) * hh;
+      const rad = Math.max(4, pxRad);
+      const grad = c.createRadialGradient(sx, sy, 0, sx, sy, rad);
+      grad.addColorStop(0, `rgba(${rCol},${gCol},${bCol},${alpha})`);
+      grad.addColorStop(1, `rgba(${rCol},${gCol},${bCol},0)`);
+      c.fillStyle = grad;
+      c.beginPath(); c.arc(sx, sy, rad, 0, Math.PI * 2); c.fill();
+    };
+    const pxScale = Math.max(w, h) / Math.max(cam.dist, 0.08);
+    if (navRedBlink > 0.05) drawGlow(commNavLightWorld, 0.012 * pxScale, 255, 42, 30, 0.45 + navRedBlink * 0.45);
+    drawGlow(portTipNavWorld, 0.009 * pxScale, 255, 52, 32, 0.42 + navTipBlink * 0.35);
+    drawGlow(stbdTipNavWorld, 0.009 * pxScale, 36, 255, 92, 0.42 + navTipBlink * 0.35);
+    for (const flr of tubeFlares) {
+      const t = flr.age / flr.maxAge;
+      drawGlow(flr.pos, flr.size * 2.1 * pxScale, 125, 224, 255, (1 - t) * 0.85);
+    }
+    for (const ms of activeMissiles) {
+      const [nx, ny, nz, pw] = M4.project(vp, ms.pos);
+      if (pw > 0.005 && ms.trail.length > 1) {
+        c.strokeStyle = 'rgba(110,210,255,0.65)';
+        c.lineWidth = 2.2;
+        c.beginPath();
+        let started = false;
+        for (const pt of ms.trail) {
+          const [tx, ty, tz, tw] = M4.project(vp, pt);
+          if (tw <= 0.005) continue;
+          if (!started) { c.moveTo((tx+1)*hw, (1-ty)*hh); started = true; }
+          else c.lineTo((tx+1)*hw, (1-ty)*hh);
+        }
+        if (started) { c.lineTo((nx+1)*hw, (1-ny)*hh); c.stroke(); }
+      }
+      drawGlow(ms.pos, 0.022 * pxScale, 120, 220, 255, 0.85);
+    }
+    c.globalCompositeOperation = 'source-over';
+  }
+
+  function getBgColor() { return document.documentElement.classList.contains('light') ? [0.11,0.14,0.19,1] : [0.025,0.036,0.056,1]; }
+  let bgCol = getBgColor(); window.addEventListener('themechange', ()=>{ bgCol = getBgColor(); });
+
+  let lastTime = performance.now(), fpsAcc = 0, fpsFrames = 0, fpsDisplay = 60;
+  function frame(now) {
+    const dt = Math.min(0.05, (now-lastTime)*0.001); lastTime = now;
+    fpsAcc += dt; fpsFrames++; if (fpsAcc >= 0.4) { fpsDisplay = Math.round(fpsFrames/fpsAcc); fpsAcc=0; fpsFrames=0; }
+    const dpr = Math.min(window.devicePixelRatio||1, isMobile ? 1.5 : 2);
+    const w = Math.max(1, Math.floor(canvas.clientWidth*dpr)), h = Math.max(1, Math.floor(canvas.clientHeight*dpr));
+    if (canvas.width!==w || canvas.height!==h) { canvas.width=w; canvas.height=h; }
+
+    if (chkOrbit.checked && activePointers.size === 0) cam.tYaw += dt*0.35;
+    const k = 1 - Math.exp(-dt*10);
+    cam.yaw += (cam.tYaw-cam.yaw)*k; cam.pitch += (cam.tPitch-cam.pitch)*k; cam.dist += (cam.tDist-cam.dist)*k;
+    for (let i=0; i<3; i++) cam.target[i] += (cam.tTarget[i]-cam.target[i])*k;
+
+    const tSec = now*0.001;
+    const yawRad = chkTrack.checked ? Math.sin(tSec*0.85)*0.65 : (+slYaw.value*Math.PI/180);
+    const pitchRad = chkTrack.checked ? (0.16 + Math.sin(tSec*1.3)*0.10) : (+slPitch.value*Math.PI/180);
+    for (const t of turrets) {
+      t.yawN.rot[1] = yawRad * (t.variant==='primary'?1.0:0.7);
+      t.pitchN.rot[0] = -pitchRad;
+      t.recoilL = Math.max(0, t.recoilL - dt*2.8); t.recoilR = Math.max(0, t.recoilR - dt*2.8);
+      t.barL_N.pos[2] = -t.recoilL * t.recoilDist; t.barR_N.pos[2] = -t.recoilR * t.recoilDist;
+    }
+
+    for (const b of bays) {
+      if (b.salvoHold > 0) b.salvoHold = Math.max(0, b.salvoHold - dt);
+      const target = (baysOpen || b.salvoHold > 0) ? 1 : 0;
+      b.amt += (target - b.amt) * Math.min(1, dt * 8.5);
+      const dropF = Math.min(1, b.amt / 0.22), slideF = Math.max(0, (b.amt - 0.22) / 0.78);
+      b.dL.pos[0] = -b.slideX * slideF; b.dL.pos[1] = b.dropY * dropF;
+      b.dR.pos[0] =  b.slideX * slideF; b.dR.pos[1] = b.dropY * dropF;
+    }
+    if (chkActiveScan.checked) {
+      sensorScanPhase += dt * (Math.PI * 2 * 0.55);
+      const desired = yawRad + Math.sin(sensorScanPhase) * (14 * Math.PI / 180);
+      const diff = ((desired - sensorYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      sensorYaw = (sensorYaw + Math.sign(diff) * Math.min(Math.abs(diff), dt * 2.4) + Math.PI * 2) % (Math.PI * 2);
+    } else {
+      sensorYaw = (sensorYaw + dt * 0.42) % (Math.PI * 2);
+    }
+    sensorNode.rot[1] = sensorYaw;
+    commNode.rot[0] = 0;
+    const navCycle = (tSec % 2.4) / 2.4;
+    const navRedBlink = navCycle < 0.22 ? Math.sin((navCycle / 0.22) * Math.PI) : 0.0;
+    const navTipBlink = 0.45 + 0.55 * (navCycle < 0.55 ? Math.sin((navCycle / 0.55) * Math.PI) : 0.0);
+
+    shipRoot.update(null);
+
+    for (let i = pendingLaunches.length - 1; i >= 0; i--) {
+      pendingLaunches[i].delay -= dt;
+      if (pendingLaunches[i].delay <= 0) {
+        const job = pendingLaunches.splice(i, 1)[0];
+        spawnHotLaunchMissile(job.bay, job.cellIdx);
+      }
+    }
+    launchFlashPower = Math.max(0, launchFlashPower - dt * 7.0);
+
+    for (let i=bolts.length-1; i>=0; i--) {
+      const b=bolts[i]; b.life-=dt*1.4; if (b.life<=0) { bolts.splice(i,1); continue; }
+      b.pos[0]+=b.dir[0]*dt*2.4; b.pos[1]+=b.dir[1]*dt*2.4; b.pos[2]+=b.dir[2]*dt*2.4;
+    }
+    for (let i = activeMissiles.length - 1; i >= 0; i--) {
+      const ms = activeMissiles[i];
+      ms.age += dt;
+      if (ms.age >= ms.maxAge) { activeMissiles.splice(i, 1); continue; }
+      const speed = Math.min(1.05, 0.28 + ms.age * 0.92);
+      const turnRate = ms.age < 0.14 ? 0.45 : 4.8;
+      const vl = Math.hypot(ms.vel[0], ms.vel[1], ms.vel[2]) || 1;
+      let dx = ms.vel[0]/vl, dy = ms.vel[1]/vl, dz = ms.vel[2]/vl;
+      const blend = Math.min(1, dt * turnRate);
+      dx += (ms.tgtDir[0] - dx) * blend; dy += (ms.tgtDir[1] - dy) * blend; dz += (ms.tgtDir[2] - dz) * blend;
+      const nl = Math.hypot(dx, dy, dz) || 1; dx/=nl; dy/=nl; dz/=nl;
+      ms.vel[0] = dx * speed; ms.vel[1] = dy * speed; ms.vel[2] = dz * speed;
+      ms.pos[0] += ms.vel[0] * dt; ms.pos[1] += ms.vel[1] * dt; ms.pos[2] += ms.vel[2] * dt;
+      ms.trailTimer += dt;
+      if (ms.trailTimer >= 0.008) {
+        ms.trailTimer = 0;
+        ms.trail.push([ms.pos[0], ms.pos[1], ms.pos[2]]);
+        if (ms.trail.length > 44) ms.trail.shift();
+      }
+    }
+    for (let i = deckRings.length - 1; i >= 0; i--) {
+      deckRings[i].age += dt; if (deckRings[i].age >= deckRings[i].maxAge) deckRings.splice(i, 1);
+    }
+    for (let i = tubeTorches.length - 1; i >= 0; i--) {
+      tubeTorches[i].age += dt; if (tubeTorches[i].age >= tubeTorches[i].maxAge) tubeTorches.splice(i, 1);
+    }
+    for (let i = tubeFlares.length - 1; i >= 0; i--) {
+      tubeFlares[i].age += dt; if (tubeFlares[i].age >= tubeFlares[i].maxAge) tubeFlares.splice(i, 1);
+    }
+    for (let i = ventStreaks.length - 1; i >= 0; i--) {
+      const st = ventStreaks[i]; st.age += dt;
+      if (st.age >= st.maxAge) { ventStreaks.splice(i, 1); continue; }
+      st.pos[0] += st.vel[0] * dt; st.pos[1] += st.vel[1] * dt; st.pos[2] += st.vel[2] * dt;
+      st.vel[0] *= (1 - dt * 3.5); st.vel[1] *= (1 - dt * 3.5); st.vel[2] *= (1 - dt * 3.5);
+    }
+
+    const eye = [cam.target[0]+cam.dist*Math.cos(cam.pitch)*Math.sin(cam.yaw), cam.target[1]+cam.dist*Math.sin(cam.pitch), cam.target[2]+cam.dist*Math.cos(cam.pitch)*Math.cos(cam.yaw)];
+    const vp = M4.mul(M4.persp(45*Math.PI/180, Math.max(w,1)/Math.max(h,1), 0.005, 50), M4.lookAt(eye, cam.target, [0,1,0]));
+    lastVP = vp;
+
+    const ambScale = chkLowAmbient.checked ? 0.22 : 1.0;
+
+    if (rendererMode === 'canvas2d') {
+      renderCanvas2D(w, h, vp, eye, tSec, ambScale, navRedBlink, navTipBlink);
+    } else {
+      gl.viewport(0,0,w,h);
+      if (chkLowAmbient.checked) gl.clearColor(0.008, 0.012, 0.020, 1);
+      else gl.clearColor(bgCol[0],bgCol[1],bgCol[2],1);
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+      gl.useProgram(prog);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(texTarget, pbrTex.bcTex);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(texTarget, pbrTex.nrmTex);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(texTarget, pbrTex.ormTex);
+      gl.uniformMatrix4fv(uViewProj, false, vp); gl.uniform3fv(uCamPos, eye); gl.uniform1i(uWireframe, chkWire.checked?1:0);
+      gl.uniform1f(uEngineThrottle, (+slThrottle.value) / 100.0);
+      gl.uniform1f(uNavRedBlink, navRedBlink);
+      gl.uniform1f(uNavTipBlink, navTipBlink);
+      gl.uniform1f(uAmbientScale, ambScale);
+      gl.uniform1f(uEmergency, chkEmergency.checked ? 1.0 : 0.0);
+      gl.uniform1f(uTime, tSec);
+      gl.uniform3fv(uLaunchPos, launchFlashPos);
+      gl.uniform1f(uLaunchPower, launchFlashPower);
+      shipRoot.draw(chkWire.checked);
+
+      for (const b of bolts) {
+        gl.uniformMatrix4fv(uModel, false, M4.mul(M4.mul(M4.translate(b.pos[0],b.pos[1],b.pos[2]), M4.rotY(b.rotY)), M4.rotX(b.rotX)));
+        bindMainMesh(boltMesh); gl.drawArrays(gl.TRIANGLES, 0, boltMesh.count);
+      }
+      for (const ms of activeMissiles) {
+        const vl = Math.hypot(ms.vel[0], ms.vel[1], ms.vel[2]) || 1;
+        const rotY = Math.atan2(ms.vel[0]/vl, ms.vel[2]/vl), rotX = -Math.asin(Math.max(-1, Math.min(1, ms.vel[1]/vl)));
+        gl.uniformMatrix4fv(uModel, false, M4.mul(M4.mul(M4.translate(ms.pos[0], ms.pos[1], ms.pos[2]), M4.rotY(rotY)), M4.rotX(rotX)));
+        bindMainMesh(missileMesh); gl.drawArrays(gl.TRIANGLES, 0, missileMesh.count);
+      }
+
+      const vfxVerts = [];
+      const pushVfxTri = (a, ua, b, ub, c, uc, r, g, bl, al, mode) => {
+        vfxVerts.push(
+          a[0],a[1],a[2], ua[0],ua[1], r,g,bl,al, mode,
+          b[0],b[1],b[2], ub[0],ub[1], r,g,bl,al, mode,
+          c[0],c[1],c[2], uc[0],uc[1], r,g,bl,al, mode
+        );
+      };
+      const pushVfxQuad = (a, b, c, d, r, g, bl, al, mode, v0=0, v1=1) => {
+        pushVfxTri(a,[0,v0], b,[1,v0], c,[1,v1], r,g,bl,al, mode);
+        pushVfxTri(a,[0,v0], c,[1,v1], d,[0,v1], r,g,bl,al, mode);
+      };
+      let fx = cam.target[0]-eye[0], fy = cam.target[1]-eye[1], fz = cam.target[2]-eye[2], fl = Math.hypot(fx,fy,fz)||1;
+      fx/=fl; fy/=fl; fz/=fl;
+      let rx = -fz, ry = 0, rz = fx, rl = Math.hypot(rx,ry,rz)||1; rx/=rl; rz/=rl;
+      let ux = ry*fz - rz*fy, uy = rz*fx - rx*fz, uz = rx*fy - ry*fx;
+      const pushBillboard = (p, sz, r, g, bl, al, mode=0) => {
+        const a = [p[0]+(-rx-ux)*sz, p[1]+(-ry-uy)*sz, p[2]+(-rz-uz)*sz];
+        const b = [p[0]+( rx-ux)*sz, p[1]+( ry-uy)*sz, p[2]+( rz-uz)*sz];
+        const c = [p[0]+( rx+ux)*sz, p[1]+( ry+uy)*sz, p[2]+( rz+uz)*sz];
+        const d = [p[0]+(-rx+ux)*sz, p[1]+(-ry+uy)*sz, p[2]+(-rz+uz)*sz];
+        pushVfxQuad(a, b, c, d, r, g, bl, al, mode);
+      };
+      for (const dr of deckRings) {
+        const t = dr.age / dr.maxAge;
+        const rad = dr.r0 + (dr.r1 - dr.r0) * (1 - Math.pow(1 - t, 2.2));
+        const al = Math.pow(1 - t, 1.35) * 1.05;
+        const u = dr.uAx, v = dr.vAx, p = dr.pos;
+        pushVfxQuad(
+          [p[0]+(-u[0]-v[0])*rad, p[1]+(-u[1]-v[1])*rad, p[2]+(-u[2]-v[2])*rad],
+          [p[0]+( u[0]-v[0])*rad, p[1]+( u[1]-v[1])*rad, p[2]+( u[2]-v[2])*rad],
+          [p[0]+( u[0]+v[0])*rad, p[1]+( u[1]+v[1])*rad, p[2]+( u[2]+v[2])*rad],
+          [p[0]+(-u[0]+v[0])*rad, p[1]+(-u[1]+v[1])*rad, p[2]+(-u[2]+v[2])*rad],
+          0.28, 0.78, 1.0, al, 1.0
+        );
+      }
+      for (const tr of tubeTorches) {
+        const t = tr.age / tr.maxAge;
+        const hCur = tr.height * Math.sin(Math.min(1, t * 2.4) * Math.PI * 0.5) * (1 - t * 0.35);
+        const top = [tr.base[0] + tr.nrm[0]*hCur, tr.base[1] + tr.nrm[1]*hCur, tr.base[2] + tr.nrm[2]*hCur];
+        let sx = tr.nrm[1]*fz - tr.nrm[2]*fy, sy = tr.nrm[2]*fx - tr.nrm[0]*fz, sz = tr.nrm[0]*fy - tr.nrm[1]*fx;
+        const sl = Math.hypot(sx,sy,sz) || 1; const hw = tr.width * (1.0 - t * 0.45);
+        sx = (sx/sl)*hw; sy = (sy/sl)*hw; sz = (sz/sl)*hw;
+        pushVfxQuad(
+          [tr.base[0]-sx, tr.base[1]-sy, tr.base[2]-sz], [tr.base[0]+sx, tr.base[1]+sy, tr.base[2]+sz],
+          [top[0]+sx*0.45, top[1]+sy*0.45, top[2]+sz*0.45], [top[0]-sx*0.45, top[1]-sy*0.45, top[2]-sz*0.45],
+          0.48, 0.90, 1.0, Math.pow(1 - t, 1.2) * 1.15, 2.0
+        );
+      }
+      for (const flr of tubeFlares) {
+        const t = flr.age / flr.maxAge;
+        const sz = flr.size * (0.45 + 0.95 * Math.sin(Math.min(1, t * 2.2) * Math.PI * 0.5));
+        pushBillboard(flr.pos, sz, 0.48, 0.88, 1.0, Math.pow(1 - t, 1.3) * 1.25, 0.0);
+      }
+      if (!chkWire.checked) {
+        if (navRedBlink > 0.02) {
+          pushBillboard(commNavLightWorld, 0.0028 + navRedBlink * 0.0024, 1.0, 0.08, 0.05, 0.25 + navRedBlink * 0.90, 0.0);
+        }
+        pushBillboard(portTipNavWorld, 0.0022 + navTipBlink * 0.0014, 1.0, 0.10, 0.06, 0.42 + navTipBlink * 0.65, 0.0);
+        pushBillboard(stbdTipNavWorld, 0.0022 + navTipBlink * 0.0014, 0.08, 1.0, 0.28, 0.42 + navTipBlink * 0.65, 0.0);
+      }
+      for (const st of ventStreaks) {
+        const t = st.age / st.maxAge;
+        const tail = [st.pos[0] - st.vel[0]*0.085, st.pos[1] - st.vel[1]*0.085, st.pos[2] - st.vel[2]*0.085];
+        let sx = (st.pos[1]-tail[1])*fz - (st.pos[2]-tail[2])*fy;
+        let sy = (st.pos[2]-tail[2])*fx - (st.pos[0]-tail[0])*fz;
+        let sz = (st.pos[0]-tail[0])*fy - (st.pos[1]-tail[1])*fx;
+        const sl = Math.hypot(sx,sy,sz)||1; const hw = st.width * (1 - t*0.5);
+        sx = (sx/sl)*hw; sy = (sy/sl)*hw; sz = (sz/sl)*hw;
+        pushVfxQuad(
+          [st.pos[0]-sx, st.pos[1]-sy, st.pos[2]-sz], [st.pos[0]+sx, st.pos[1]+sy, st.pos[2]+sz],
+          [tail[0]+sx*0.35, tail[1]+sy*0.35, tail[2]+sz*0.35], [tail[0]-sx*0.35, tail[1]-sy*0.35, tail[2]-sz*0.35],
+          0.38, 0.86, 1.0, (1 - t) * 1.05, 2.0
+        );
+      }
+      for (const ms of activeMissiles) {
+        const vl = Math.hypot(ms.vel[0], ms.vel[1], ms.vel[2]) || 1;
+        const dx = ms.vel[0]/vl, dy = ms.vel[1]/vl, dz = ms.vel[2]/vl;
+        const noz = [ms.pos[0] - dx*0.011, ms.pos[1] - dy*0.011, ms.pos[2] - dz*0.011];
+        const pulse = 0.88 + 0.24 * Math.sin(tSec * 48 + ms.age * 20);
+        const fadeEnd = Math.min(1, (ms.maxAge - ms.age) / 0.35);
+        pushBillboard(noz, 0.016 * pulse, 0.42, 0.86, 1.0, 1.15 * fadeEnd, 0.0);
+        const pts = [...ms.trail, noz];
+        const nPts = pts.length;
+        if (nPts >= 2) {
+          const leftPts = [], rightPts = [], vCoords = [];
+          for (let j = 0; j < nPts; j++) {
+            const pPrev = pts[Math.max(0, j - 1)], pNext = pts[Math.min(nPts - 1, j + 1)];
+            const tx = pNext[0]-pPrev[0], ty = pNext[1]-pPrev[1], tz = pNext[2]-pPrev[2];
+            let sx = ty*fz - tz*fy, sy = tz*fx - tx*fz, sz = tx*fy - ty*fx;
+            const sl = Math.hypot(sx,sy,sz) || 1;
+            const vCoord = 1.0 - j / (nPts - 1);
+            const hw = 0.0056 * (1.0 - vCoord * 0.72);
+            sx = (sx/sl)*hw; sy = (sy/sl)*hw; sz = (sz/sl)*hw;
+            leftPts.push([pts[j][0]-sx, pts[j][1]-sy, pts[j][2]-sz]);
+            rightPts.push([pts[j][0]+sx, pts[j][1]+sy, pts[j][2]+sz]);
+            vCoords.push(vCoord);
+          }
+          for (let j = nPts - 1; j >= 1; j--) {
+            pushVfxQuad(
+              leftPts[j], rightPts[j], rightPts[j-1], leftPts[j-1],
+              0.22, 0.78, 1.0, 1.05 * fadeEnd, 3.0, vCoords[j], vCoords[j-1]
+            );
+          }
+        }
+      }
+
+      if (vfxVerts.length > 0 && !chkWire.checked) {
+        gl.useProgram(vfxProg);
+        gl.uniformMatrix4fv(uVfxVP, false, vp);
+        gl.disable(gl.CULL_FACE);
+        gl.depthMask(false);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        bindVfxMesh();
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vfxVerts), gl.DYNAMIC_DRAW);
+        gl.drawArrays(gl.TRIANGLES, 0, vfxVerts.length / 10);
+        gl.disable(gl.BLEND);
+        gl.depthMask(true);
+        gl.enable(gl.CULL_FACE);
+      }
+    }
+
+    const cw=canvas.clientWidth, ch=canvas.clientHeight;
+    pinLayer.innerHTML = '';
+    for (const pin of pins) {
+      const [nx,ny,nz,pw] = M4.project(vp, pin.pos); if (pw<=0||nz<-1||nz>1) continue;
+      const el=document.createElement('div'); el.className=`pin-dot${pin.id===selectedPinId?' selected':''}`;
+      el.style.left=`${(nx*0.5+0.5)*cw}px`; el.style.top=`${(0.5-ny*0.5)*ch}px`; el.textContent=String(pin.num);
+      el.addEventListener('click', ()=>{ selectedPinId=pin.id; markupPanel.classList.remove('hidden'); renderPinList(); });
+      pinLayer.appendChild(el);
+    }
+    statusBadge.textContent = `${rendererLabel} • ${fpsDisplay} FPS • ${totalTris.toLocaleString()} tris • 12 Turrets • 5 VLS Bays`;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
