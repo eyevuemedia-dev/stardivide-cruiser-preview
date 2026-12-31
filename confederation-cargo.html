@@ -118,10 +118,10 @@
     <button id="btn-pins">Pins (<span id="pin-count">0</span>)</button>
     <span class="spacer"></span>
     <select id="sel-lod">
-      <option value="0" selected>LOD0 · 96.0k</option>
-      <option value="1">LOD1 · 39.7k</option>
-      <option value="2">LOD2 · 11.0k</option>
-      <option value="3">LOD3 · 1.2k</option>
+      <option value="0" selected>LOD0 · 146.5k</option>
+      <option value="1">LOD1 · 36.6k</option>
+      <option value="2">LOD2 · 9.6k</option>
+      <option value="3">LOD3 · 850</option>
     </select>
     <button id="btn-light-studio" class="active">Studio</button>
     <button id="btn-light-space">Space</button>
@@ -205,8 +205,9 @@
             Scale: <strong>900 m</strong> (2.25× Escort · 1.286× Cruiser · 0.643× Carrier)<br/>
             Role: <strong>freighter</strong> · 6 low-profile point-defense mounts<br/>
             Armament: <strong>point defense only</strong> · no main turrets, cannons, missile bays, or VLS<br/>
-            LOD0: <strong>95,951 tris</strong> · length 1.000 · Draco<br/>
-            LOD1–3: <strong>39,658 / 10,968 / 1,184 tris</strong>
+            Source: original <strong>cargo_textured.glb</strong> hull, UVs, and CargoEF maps<br/>
+            LOD0: <strong>146,505 tris</strong> · length 1.000 · Draco<br/>
+            LOD1–3: <strong>36,566 / 9,568 / 850 tris</strong>
           </div>
         </div>
       </aside>
@@ -592,12 +593,23 @@ function applyShipState(dt) {
     eachMaterial(state.cargo, (mat) => {
       const name = mat.name || '';
       const fail = state.powerFail;
-      if (name.includes('EngineGlow')) {
-        const base = mat.userData.baseIntensity ?? 1;
+      const base = mat.userData.baseIntensity ?? 1;
+      if (name.includes('CargoEF')) {
+        // Original cargo lights, windows, and engine glow live in one emission atlas.
+        if (fail) {
+          mat.emissiveIntensity = 0.02;
+        } else {
+          const lights = state.run ? 1 : 0.22;
+          const dock = state.dock ? 1 : 0.88;
+          const emerg = state.emergency ? 1.35 : 1;
+          const throttle = 0.35 + 0.65 * state.throttle;
+          mat.emissiveIntensity = base * lights * dock * emerg * throttle;
+        }
+      } else if (name.includes('EngineGlow')) {
         mat.emissiveIntensity = fail ? 0.02 : base * state.throttle;
       } else if (name.includes('Nav') || name.includes('Window') || name.includes('Bridge') || name.includes('Amber')) {
         const on = fail ? 0.04 : (name.includes('Amber') ? (state.dock ? 1 : 0.15) : (state.run ? 1 : 0.12));
-        mat.emissiveIntensity = (mat.userData.baseIntensity ?? 1) * on * (state.emergency && !fail ? 1.4 : 1);
+        mat.emissiveIntensity = base * on * (state.emergency && !fail ? 1.4 : 1);
       }
     });
   }
@@ -689,7 +701,7 @@ document.getElementById('sel-lod').onchange = async (e) => {
 };
 document.getElementById('btn-light-studio').onclick = () => setLighting('studio');
 document.getElementById('btn-light-space').onclick = () => setLighting('space');
-document.getElementById('btn-doors-open').onclick = () => { state.doorTarget = 1; };
+document.getElementById('btn-doors-open').onclick = () => { state.doorTarget = 1; state.podTarget = 1; };
 document.getElementById('btn-doors-close').onclick = () => { state.doorTarget = 0; };
 document.getElementById('btn-pods-out').onclick = () => { state.doorTarget = 1; state.podTarget = 1; };
 document.getElementById('btn-pods-in').onclick = () => { state.podTarget = 0; };
