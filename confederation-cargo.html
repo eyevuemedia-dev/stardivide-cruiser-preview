@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>StarDivide — Confederation Cargo Transport (900 m) · Interactive 3D Review</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0a101d; color: #e6edf7; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
+  #app { display: flex; flex-direction: column; width: 100%; height: 100%; }
+  header, nav {
+    display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+    background: rgba(11, 19, 34, 0.96); border-bottom: 1px solid rgba(56, 189, 248, 0.28);
+    font-size: 11.5px; flex-wrap: nowrap; overflow-x: auto; flex-shrink: 0; z-index: 22;
+  }
+  nav { background: rgba(9, 15, 28, 0.94); padding: 4px 10px; gap: 5px; }
+  header::-webkit-scrollbar, nav::-webkit-scrollbar { display: none; }
+  .chip {
+    padding: 2px 7px; border-radius: 9999px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px; background: rgba(14, 165, 233, 0.14); border: 1px solid rgba(56, 189, 248, 0.36); color: #7dd3fc; white-space: nowrap; flex-shrink: 0;
+  }
+  .chip.meta { background: rgba(30, 41, 59, 0.85); border-color: rgba(148, 163, 184, 0.30); color: #cbd5e1; }
+  .spacer { flex: 1; min-width: 6px; }
+  button, select, a.btn-link {
+    background: rgba(23, 37, 62, 0.90); color: #e6edf7; border: 1px solid rgba(96, 165, 250, 0.30);
+    border-radius: 5px; padding: 4px 8px; font-size: 11px; cursor: pointer; text-decoration: none;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  button:hover, a.btn-link:hover { background: rgba(30, 58, 95, 0.95); border-color: rgba(125, 211, 252, 0.6); }
+  button.active { background: #0284c7; border-color: #7dd3fc; color: #fff; font-weight: 600; }
+  button.danger { background: rgba(185, 28, 28, 0.85); border-color: #fca5a5; color: #fff; }
+  button.markup-on { background: #dc2626; border-color: #fca5a5; color: #fff; font-weight: 600; }
+  #viewport { position: relative; flex: 1; display: flex; min-height: 0; overflow: hidden; }
+  #canvas-wrap { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+  #canvas-wrap canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  #canvas-wrap canvas.markup-cursor { cursor: crosshair !important; }
+  #ref-panel {
+    display: none; width: 42%; max-width: 640px; min-width: 280px; flex-direction: column;
+    background: #0b1120; border-left: 1px solid rgba(56, 189, 248, 0.38); z-index: 16;
+  }
+  #ref-panel.open { display: flex; }
+  #ref-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: rgba(12, 20, 36, 0.96); border-bottom: 1px solid rgba(148, 163, 184, 0.22); font-size: 11px; flex-wrap: wrap; }
+  #ref-body { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; background: #070b14; overflow: hidden; }
+  #ref-img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.24); }
+  aside#ctrl-panel {
+    position: absolute; top: 8px; right: 8px; width: 286px; max-height: calc(100% - 48px);
+    overflow-y: auto; padding: 9px; border-radius: 8px;
+    background: rgba(10, 18, 32, 0.93); border: 1px solid rgba(56, 189, 248, 0.34);
+    font-size: 11px; display: flex; flex-direction: column; gap: 6px; z-index: 17;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.55);
+  }
+  aside#ctrl-panel.collapsed { display: none; }
+  .sec { border-top: 1px solid rgba(148, 163, 184, 0.18); padding-top: 5px; display: flex; flex-direction: column; gap: 4px; }
+  .sec-title { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #38bdf8; font-weight: 700; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px; }
+  .badge {
+    position: absolute; bottom: 8px; padding: 4px 9px; border-radius: 6px;
+    background: rgba(10, 18, 32, 0.93); border: 1px solid rgba(56, 189, 248, 0.34);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; z-index: 15;
+    pointer-events: none; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #stats { left: 8px; color: #7dd3fc; }
+  #legend { right: 8px; color: #e2e8f0; font-family: ui-sans-serif, system-ui, sans-serif; }
+  @media (max-width: 1080px) { #legend { display: none; } }
+  input[type="range"] { accent-color: #38bdf8; height: 14px; }
+  #loading {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; background: rgba(10, 16, 29, 0.96); z-index: 30; font-size: 13px; color: #7dd3fc; text-align: center; padding: 16px;
+  }
+  #pin-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 12; }
+  .pin-dot {
+    position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 9999px;
+    background: #dc2626; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+    border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.75); pointer-events: auto; cursor: pointer;
+  }
+  #markup-banner {
+    display: none; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    padding: 4px 12px; border-radius: 9999px; background: rgba(220, 38, 38, 0.95); color: #fff;
+    font-size: 11px; font-weight: 600; z-index: 19; pointer-events: none; white-space: nowrap;
+  }
+  #markup-banner.show { display: block; }
+  #markup-panel {
+    display: none; position: absolute; top: 8px; left: 8px; width: 274px; max-height: calc(100% - 48px);
+    z-index: 18; border-radius: 8px; padding: 9px; background: rgba(10, 18, 32, 0.96);
+    border: 1px solid rgba(239, 68, 68, 0.52); font-size: 11px; flex-direction: column; gap: 6px;
+  }
+  #markup-panel.open { display: flex; }
+  #pin-list { overflow-y: auto; display: flex; flex-direction: column; gap: 5px; max-height: 280px; }
+  .pin-card { background: rgba(23, 37, 62, 0.92); border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 6px; padding: 5px; display: flex; flex-direction: column; gap: 4px; }
+  .pin-head { display: flex; align-items: center; justify-content: space-between; font-family: ui-monospace, monospace; font-size: 10px; color: #7dd3fc; }
+  .pin-note { width: 100%; background: #0a101d; color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.30); border-radius: 4px; padding: 4px 6px; font-size: 11px; }
+  #copy-fallback { display: none; width: 100%; background: #0a101d; color: #e2e8f0; font-family: ui-monospace, monospace; font-size: 10px; }
+  #copy-fallback.show { display: block; }
+  #specs-box { background: rgba(15, 26, 44, 0.85); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 6px; padding: 5px 6px; font-size: 10px; line-height: 1.45; color: #cbd5e1; }
+  #alert-tint { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+  #alert-tint.emergency { background: radial-gradient(circle at center, transparent 52%, rgba(220, 38, 38, 0.28) 100%); }
+  #alert-tint.fail { background: rgba(2, 6, 14, 0.42); }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/addons/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <header>
+    <strong style="flex-shrink:0; color:#7dd3fc;">CONFEDERATION CARGO</strong>
+    <span class="chip" title="900 m Cargo Transport · 2.25x Escort">900 m · confed_cargo2</span>
+    <span class="chip meta">review only · not wired into runtime</span>
+    <button id="btn-ref">Ref Art</button>
+    <button id="btn-markup">+ Markup: OFF</button>
+    <button id="btn-pins">Pins (<span id="pin-count">0</span>)</button>
+    <span class="spacer"></span>
+    <select id="sel-lod">
+      <option value="0" selected>LOD0 · 96.0k</option>
+      <option value="1">LOD1 · 39.7k</option>
+      <option value="2">LOD2 · 11.0k</option>
+      <option value="3">LOD3 · 1.2k</option>
+    </select>
+    <button id="btn-light-studio" class="active">Studio</button>
+    <button id="btn-light-space">Space</button>
+    <button id="btn-dl-html">⬇ HTML</button>
+    <button id="btn-mob-ctrl" class="active">Controls</button>
+  </header>
+  <nav>
+    <button data-mode="cargo" class="mbtn active">Cargo Transport</button>
+    <button data-mode="ba" class="mbtn">Before vs After</button>
+    <button data-mode="fleet" class="mbtn">Fleet Scale (400 / 700 / 900 / 1,400 m)</button>
+    <span class="spacer"></span>
+    <button data-shade="textured" class="sbtn active">Textured</button>
+    <button data-shade="clay" class="sbtn">Clay</button>
+    <button data-shade="wire" class="sbtn">Wire</button>
+    <button data-shade="claywire" class="sbtn">Clay+Wire</button>
+  </nav>
+  <div id="viewport">
+    <div id="canvas-wrap">
+      <div id="loading"><div>Loading Confederation Cargo Transport (900 m)…</div><div id="load-sub" style="font-size:11px;color:#94a3b8;">./glbs/confederation_cargo_lod0.glb</div></div>
+      <div id="alert-tint"></div>
+      <div id="markup-banner">Markup Mode: click the cargo ship to pin feedback</div>
+      <div id="pin-layer"></div>
+      <aside id="markup-panel">
+        <div class="row"><strong style="color:#fca5a5;">3D Markup Feedback</strong><button id="btn-pin-close">Close</button></div>
+        <div id="pin-list"></div>
+        <div class="grid2">
+          <button id="btn-copy-pins">Copy Feedback</button>
+          <button id="btn-clear-pins" class="danger">Clear All</button>
+        </div>
+        <textarea id="copy-fallback" rows="4" readonly></textarea>
+      </aside>
+      <aside id="ctrl-panel">
+        <div class="sec" style="border-top:none;padding-top:0;">
+          <div class="sec-title">Camera Presets</div>
+          <div class="grid3">
+            <button data-cam="hero">Hero 3/4</button>
+            <button data-cam="stern3q">Stern 3/4</button>
+            <button data-cam="top">Overhead</button>
+            <button data-cam="bottom">Underside</button>
+            <button data-cam="port">Port</button>
+            <button data-cam="stbd">Starboard</button>
+            <button data-cam="bow">Direct Bow</button>
+            <button data-cam="stern">Direct Stern</button>
+            <button data-cam="bays">Cargo Bays</button>
+            <button data-cam="bridge">Bridge</button>
+            <button data-cam="engines">Engines</button>
+            <button data-cam="tactical">Tactical</button>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sec-title">Cargo Handling</div>
+          <div class="grid2">
+            <button id="btn-doors-open">Open Bay Doors</button>
+            <button id="btn-doors-close" class="active">Close Flush</button>
+            <button id="btn-pods-out">Unload Pods</button>
+            <button id="btn-pods-in" class="active">Load Pods</button>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sec-title">Point Defense (6 mounts · no main battery)</div>
+          <div class="grid2">
+            <button id="btn-pd-track">Track Targets</button>
+            <button id="btn-pd-burst">Fire PD Burst</button>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sec-title">Propulsion, Lights &amp; Damage</div>
+          <div class="row"><span>Engine Throttle</span><span id="lbl-throttle" style="font-family:monospace;">1.0×</span></div>
+          <input id="rng-throttle" type="range" min="0" max="2.0" step="0.05" value="1.0" />
+          <div class="grid2">
+            <button id="btn-dock" class="active">Docking Lights</button>
+            <button id="btn-run" class="active">Running Lights</button>
+            <button id="btn-damage">Emergency</button>
+            <button id="btn-power-fail">Power Fail</button>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sec-title">Asset Specification</div>
+          <div id="specs-box">
+            ID: <strong>confed_cargo2</strong><br/>
+            Scale: <strong>900 m</strong> (2.25× Escort · 1.286× Cruiser · 0.643× Carrier)<br/>
+            Role: <strong>freighter</strong> · 6 low-profile point-defense mounts<br/>
+            Armament: <strong>point defense only</strong> · no main turrets, cannons, missile bays, or VLS<br/>
+            LOD0: <strong>95,951 tris</strong> · length 1.000 · Draco<br/>
+            LOD1–3: <strong>39,658 / 10,968 / 1,184 tris</strong>
+          </div>
+        </div>
+      </aside>
+      <div id="stats" class="badge">Loading…</div>
+      <div id="legend" class="badge">Drag orbit · Scroll zoom · Right-drag pan · Markup pins the hull</div>
+    </div>
+    <div id="ref-panel">
+      <div id="ref-head">
+        <strong style="color:#7dd3fc;">Reference Plates</strong>
+        <button data-ref="hero" class="rbtn active">Hero</button>
+        <button data-ref="port" class="rbtn">Port</button>
+        <button data-ref="ba" class="rbtn">Before/After</button>
+        <button data-ref="art" class="rbtn">Runtime Art</button>
+        <span class="spacer"></span>
+        <button id="btn-ref-close">✕</button>
+      </div>
+      <div id="ref-body"><img id="ref-img" alt="Reference plate" src="./refs/hero.png" /></div>
+    </div>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+const wrap = document.getElementById('canvas-wrap');
+const loadingEl = document.getElementById('loading');
+const loadSub = document.getElementById('load-sub');
+const statsEl = document.getElementById('stats');
+const alertTint = document.getElementById('alert-tint');
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(wrap.clientWidth || 1280, wrap.clientHeight || 720);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+wrap.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const studioBg = new THREE.Color(0x162234);
+const spaceBg = new THREE.Color(0x04070e);
+scene.background = studioBg;
+
+const camera = new THREE.PerspectiveCamera(38, (wrap.clientWidth || 1280) / (wrap.clientHeight || 720), 0.004, 60);
+camera.position.set(0.95, 0.42, 1.08);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 0.05;
+controls.maxDistance = 12;
+controls.target.set(0, 0, 0);
+
+function dirLight(color, intensity, x, y, z) {
+  const light = new THREE.DirectionalLight(color, intensity);
+  light.position.set(x, y, z);
+  return light;
+}
+const studioLights = new THREE.Group();
+studioLights.add(
+  new THREE.HemisphereLight(0xdceaff, 0x243247, 1.15),
+  dirLight(0xfffaf2, 2.6, 2.2, 2.4, 2.1),
+  dirLight(0xbcd8ff, 1.2, -2.4, 0.8, -1.6),
+  dirLight(0xd8ecff, 1.4, -0.6, 1.2, -2.5),
+  dirLight(0x88b0e8, 0.95, 0, -2.5, 0.5),
+);
+scene.add(studioLights);
+
+const spaceLights = new THREE.Group();
+spaceLights.add(
+  dirLight(0xfff6e8, 3.4, 3.2, 1.8, 2.4),
+  dirLight(0x4b74b8, 0.55, -2.5, -0.5, -1.5),
+  dirLight(0x7cc4ff, 1.55, -0.8, 1.2, -2.8),
+  new THREE.AmbientLight(0x16243d, 0.42),
+);
+spaceLights.visible = false;
+scene.add(spaceLights);
+
+const starGeo = new THREE.BufferGeometry();
+const starPos = new Float32Array(1800 * 3);
+for (let i = 0; i < 1800; i++) {
+  const r = 12 + Math.random() * 16;
+  const th = Math.random() * Math.PI * 2;
+  const ph = Math.acos(2 * Math.random() - 1);
+  starPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+  starPos[i * 3 + 1] = r * Math.cos(ph);
+  starPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xcbe4ff, size: 0.04, sizeAttenuation: true }));
+stars.visible = false;
+scene.add(stars);
+
+const stage = new THREE.Group();
+scene.add(stage);
+const fxGroup = new THREE.Group();
+scene.add(fxGroup);
+
+const draco = new DRACOLoader();
+draco.setDecoderPath('./vendor/three/addons/libs/draco/');
+const loader = new GLTFLoader();
+loader.setDRACOLoader(draco);
+const cache = new Map();
+
+const state = {
+  mode: 'cargo',
+  lod: 0,
+  shade: 'textured',
+  light: 'studio',
+  doorOpen: 0,
+  doorTarget: 0,
+  podOpen: 0,
+  podTarget: 0,
+  throttle: 1,
+  dock: true,
+  run: true,
+  emergency: false,
+  powerFail: false,
+  track: false,
+  cargo: null,
+  mounts: [],
+  doorNodes: [],
+  podsMeshes: [],
+  originals: [],
+  bursts: [],
+  target: null,
+};
+
+const CAMS = {
+  hero: { p: [0.92, 0.40, 1.05], t: [0, 0, 0.02] },
+  stern3q: { p: [0.86, 0.38, -1.05], t: [0, 0, -0.04] },
+  top: { p: [0.001, 1.55, 0.001], t: [0, 0, 0] },
+  bottom: { p: [0.001, -1.55, 0.001], t: [0, 0, 0] },
+  port: { p: [1.42, 0.05, 0.0], t: [0, 0, 0] },
+  stbd: { p: [-1.42, 0.05, 0.0], t: [0, 0, 0] },
+  bow: { p: [0.0, 0.08, 1.18], t: [0, 0, 0.12] },
+  stern: { p: [0.0, 0.08, -1.18], t: [0, 0, -0.16] },
+  bays: { p: [0.42, 0.06, 0.02], t: [0.08, 0.0, 0.0] },
+  bridge: { p: [0.28, 0.22, 0.42], t: [0.0, 0.10, 0.34] },
+  engines: { p: [0.28, 0.10, -0.72], t: [0.12, 0.0, -0.48] },
+  tactical: { p: [2.0, 1.2, 2.1], t: [0, 0, 0] },
+};
+
+function gotoCam(k) {
+  const c = CAMS[k];
+  if (!c) return;
+  if (state.mode === 'fleet' && k === 'tactical') {
+    camera.position.set(1.55, 1.05, 3.55);
+    controls.target.set(0, 0, 0);
+    controls.update();
+    return;
+  }
+  const spread = state.mode === 'ba' ? 1.55 : 1;
+  camera.position.set(c.p[0] * spread, c.p[1] * spread, c.p[2] * spread);
+  controls.target.set(c.t[0], c.t[1], c.t[2]);
+  controls.update();
+}
+
+function loadGlb(url) {
+  if (!cache.has(url)) {
+    cache.set(url, loader.loadAsync(url).then((g) => g.scene));
+  }
+  return cache.get(url).then((sceneRoot) => sceneRoot.clone(true));
+}
+
+function measureLength(root) {
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  const size = box.getSize(new THREE.Vector3());
+  return Math.max(size.x, size.y, size.z) || 1;
+}
+
+function fitUnit(root) {
+  const len = measureLength(root);
+  root.scale.multiplyScalar(1 / len);
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  const center = box.getCenter(new THREE.Vector3());
+  root.position.sub(center);
+  return root;
+}
+
+function eachMaterial(root, fn) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach((m) => m && fn(m, o));
+  });
+}
+
+function applyShade(root) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.userData.wireHelper) return;
+    if (!o.userData.baseMat) {
+      o.userData.baseMat = o.material;
+    }
+    const clay = new THREE.MeshStandardMaterial({ color: 0xb7c3d1, roughness: 0.62, metalness: 0.08 });
+    if (state.shade === 'textured') o.material = o.userData.baseMat;
+    else o.material = clay;
+    o.material.wireframe = state.shade === 'wire';
+    const existing = o.children.find((c) => c.userData.wireHelper);
+    if (existing) o.remove(existing);
+    if (state.shade === 'claywire') {
+      const wire = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ color: 0x7dd3fc, wireframe: true, transparent: true, opacity: 0.35 }));
+      wire.userData.wireHelper = true;
+      o.add(wire);
+    }
+  });
+}
+
+function collectCargo(root) {
+  state.cargo = root;
+  state.mounts = [];
+  state.doorNodes = [];
+  state.originals = [];
+  root.traverse((o) => {
+    if (/^CARGO_DOOR_/.test(o.name)) {
+      state.doorNodes.push({ obj: o, closed: o.position.clone(), side: o.name.includes('PORT') ? 1 : -1 });
+    }
+    const m = /^POINT_DEFENSE_(\d+)$/.exec(o.name);
+    if (m) {
+      const id = m[1];
+      state.mounts.push({
+        root: o,
+        yaw: root.getObjectByName(`POINT_DEFENSE_${id}_YAW`),
+        pitch: root.getObjectByName(`POINT_DEFENSE_${id}_PITCH`),
+        muzzles: [root.getObjectByName(`MUZZLE_PD_${id}_L`), root.getObjectByName(`MUZZLE_PD_${id}_R`)],
+        restYaw: null,
+        restPitch: null,
+      });
+    }
+  });
+  state.mounts.forEach((mnt) => {
+    if (mnt.yaw) mnt.restYaw = mnt.yaw.quaternion.clone();
+    if (mnt.pitch) mnt.restPitch = mnt.pitch.quaternion.clone();
+  });
+  eachMaterial(root, (mat) => {
+    if (mat.emissive && mat.userData.baseEmissive == null) {
+      mat.userData.baseEmissive = mat.emissive.clone();
+      mat.userData.baseIntensity = mat.emissiveIntensity ?? 1;
+    }
+  });
+}
+
+function makePods() {
+  state.podsMeshes.forEach((p) => fxGroup.remove(p));
+  state.podsMeshes = [];
+  const mat = new THREE.MeshStandardMaterial({ color: 0x8ea0b5, roughness: 0.55, metalness: 0.25 });
+  for (let i = 0; i < 4; i++) {
+    const pod = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.012, 0.028), mat);
+    pod.userData.slot = i;
+    pod.visible = false;
+    fxGroup.add(pod);
+    state.podsMeshes.push(pod);
+  }
+}
+
+function ensureTarget() {
+  if (state.target) return;
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 8), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+  g.add(body);
+  scene.add(g);
+  state.target = g;
+}
+
+function clearStage() {
+  while (stage.children.length) stage.remove(stage.children[0]);
+  state.cargo = null;
+  state.mounts = [];
+  state.doorNodes = [];
+}
+
+function labelShip(text, x) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(8,16,28,0.0)';
+  ctx.fillRect(0, 0, 512, 96);
+  ctx.fillStyle = '#dbeafe';
+  ctx.font = '600 36px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, 256, 60);
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+  spr.scale.set(0.36, 0.07, 1);
+  spr.position.set(x, 0.34, 0);
+  stage.add(spr);
+}
+
+async function renderSceneMode() {
+  loadingEl.style.display = 'flex';
+  loadSub.textContent = state.mode === 'cargo'
+    ? `./glbs/confederation_cargo_lod${state.lod}.glb`
+    : state.mode === 'ba' ? 'Loading original cargo and refined LOD0…' : 'Loading fleet at canonical lengths…';
+  clearStage();
+  try {
+    if (state.mode === 'cargo') {
+      const cargo = fitUnit(await loadGlb(`./glbs/confederation_cargo_lod${state.lod}.glb`));
+      stage.add(cargo);
+      collectCargo(cargo);
+      applyShade(cargo);
+    } else if (state.mode === 'ba') {
+      const before = fitUnit(await loadGlb('./glbs/cargo_baseline.glb'));
+      const after = fitUnit(await loadGlb('./glbs/confederation_cargo_lod0.glb'));
+      before.position.x -= 0.42;
+      after.position.x += 0.42;
+      stage.add(before, after);
+      collectCargo(after);
+      applyShade(before);
+      applyShade(after);
+      labelShip('BEFORE', -0.42);
+      labelShip('AFTER', 0.42);
+    } else {
+      const specs = [
+        ['./glbs/confederation_escort_lod2.glb', 400 / 900, -1.85, 'Escort 400 m'],
+        ['./glbs/confederation_cruiser_lod2.glb', 700 / 900, -1.05, 'Cruiser 700 m'],
+        [`./glbs/confederation_cargo_lod${Math.min(state.lod, 2)}.glb`, 1, -0.12, 'Cargo 900 m'],
+        ['./glbs/confederation_carrier.glb', 1400 / 900, 0.92, 'Carrier 1,400 m'],
+      ];
+      for (const [url, scale, x, name] of specs) {
+        const ship = fitUnit(await loadGlb(url));
+        ship.scale.multiplyScalar(scale);
+        ship.position.x += x;
+        stage.add(ship);
+        applyShade(ship);
+        labelShip(name, x);
+        if (name.startsWith('Cargo')) collectCargo(ship);
+      }
+    }
+    makePods();
+    updateStats();
+    loadingEl.style.display = 'none';
+  } catch (err) {
+    loadSub.textContent = String(err && err.message || err);
+    statsEl.textContent = 'Load failed';
+  }
+}
+
+function updateStats() {
+  let tris = 0, meshes = 0, dc = 0;
+  stage.traverse((o) => {
+    if (!o.isMesh || o.userData.wireHelper) return;
+    meshes += 1;
+    dc += 1;
+    const g = o.geometry;
+    const idx = g.index ? g.index.count : g.attributes.position.count;
+    tris += idx / 3;
+  });
+  statsEl.textContent = `${state.mode.toUpperCase()} · LOD${state.lod} · ${Math.round(tris).toLocaleString()} tris · ${dc} DC · ${meshes} meshes`;
+}
+
+function setLighting(mode) {
+  state.light = mode;
+  studioLights.visible = mode === 'studio';
+  spaceLights.visible = mode === 'space';
+  stars.visible = mode === 'space';
+  scene.background = mode === 'studio' ? studioBg : spaceBg;
+  document.getElementById('btn-light-studio').classList.toggle('active', mode === 'studio');
+  document.getElementById('btn-light-space').classList.toggle('active', mode === 'space');
+}
+
+function applyShipState(dt) {
+  state.doorOpen += (state.doorTarget - state.doorOpen) * Math.min(1, dt * 4);
+  state.podOpen += (state.podTarget - state.podOpen) * Math.min(1, dt * 3);
+  state.doorNodes.forEach((d) => {
+    d.obj.position.copy(d.closed);
+    d.obj.position.x += d.side * 0.018 * state.doorOpen;
+  });
+  state.podsMeshes.forEach((pod, i) => {
+    const side = i < 2 ? 1 : -1;
+    const z = -0.10 + (i % 2) * 0.14;
+    const show = state.podOpen > 0.02 && state.mode === 'cargo' && state.cargo;
+    pod.visible = !!show;
+    if (!show) return;
+    const origin = new THREE.Vector3();
+    state.cargo.getWorldPosition(origin);
+    pod.position.set(origin.x + side * (0.13 + state.podOpen * 0.11), origin.y - 0.005, origin.z + z);
+  });
+
+  if (state.cargo) {
+    eachMaterial(state.cargo, (mat) => {
+      const name = mat.name || '';
+      const fail = state.powerFail;
+      if (name.includes('EngineGlow')) {
+        const base = mat.userData.baseIntensity ?? 1;
+        mat.emissiveIntensity = fail ? 0.02 : base * state.throttle;
+      } else if (name.includes('Nav') || name.includes('Window') || name.includes('Bridge') || name.includes('Amber')) {
+        const on = fail ? 0.04 : (name.includes('Amber') ? (state.dock ? 1 : 0.15) : (state.run ? 1 : 0.12));
+        mat.emissiveIntensity = (mat.userData.baseIntensity ?? 1) * on * (state.emergency && !fail ? 1.4 : 1);
+      }
+    });
+  }
+  alertTint.className = state.powerFail ? 'fail' : state.emergency ? 'emergency' : '';
+
+  if (state.target) {
+    state.target.visible = (state.track || state.bursts.length > 0) && !state.powerFail && state.mode === 'cargo';
+    const t = performance.now() * 0.00045;
+    state.target.position.set(Math.sin(t) * 0.55, 0.18 + Math.sin(t * 1.7) * 0.08, Math.cos(t * 0.8) * 0.42);
+  }
+
+  state.mounts.forEach((mnt) => {
+    if (!mnt.yaw || !mnt.pitch) return;
+    if (state.track && state.target && !state.powerFail) {
+      const origin = new THREE.Vector3();
+      mnt.yaw.getWorldPosition(origin);
+      const dir = state.target.position.clone().sub(origin).normalize();
+      const parent = mnt.yaw.parent;
+      const local = dir.clone();
+      if (parent) {
+        const inv = new THREE.Quaternion();
+        parent.getWorldQuaternion(inv).invert();
+        local.applyQuaternion(inv);
+      }
+      const yaw = Math.atan2(local.x, local.z);
+      const pitch = Math.asin(THREE.MathUtils.clamp(local.y, -1, 1));
+      mnt.yaw.rotation.set(0, yaw, 0);
+      mnt.pitch.rotation.set(-pitch, 0, 0);
+    } else if (mnt.restYaw && mnt.restPitch) {
+      mnt.yaw.quaternion.slerp(mnt.restYaw, Math.min(1, dt * 3));
+      mnt.pitch.quaternion.slerp(mnt.restPitch, Math.min(1, dt * 3));
+    }
+  });
+
+  for (let i = state.bursts.length - 1; i >= 0; i--) {
+    const b = state.bursts[i];
+    b.age += dt;
+    b.mesh.position.addScaledVector(b.vel, dt);
+    if (b.age > 0.45) {
+      fxGroup.remove(b.mesh);
+      state.bursts.splice(i, 1);
+    }
+  }
+}
+
+function fireBurst() {
+  if (state.powerFail) return;
+  ensureTarget();
+  state.mounts.forEach((mnt) => {
+    mnt.muzzles.forEach((mz) => {
+      if (!mz) return;
+      const wp = new THREE.Vector3();
+      mz.getWorldPosition(wp);
+      const dir = state.target.position.clone().sub(wp).normalize();
+      const bolt = new THREE.Mesh(
+        new THREE.SphereGeometry(0.0045, 8, 6),
+        new THREE.MeshBasicMaterial({ color: 0x7dd3fc }),
+      );
+      bolt.position.copy(wp);
+      fxGroup.add(bolt);
+      state.bursts.push({ mesh: bolt, vel: dir.multiplyScalar(1.6), age: 0 });
+    });
+  });
+}
+
+document.querySelectorAll('[data-mode]').forEach((b) => b.onclick = async () => {
+  document.querySelectorAll('[data-mode]').forEach((x) => x.classList.remove('active'));
+  b.classList.add('active');
+  state.mode = b.dataset.mode;
+  state.podTarget = 0;
+  state.podOpen = 0;
+  state.doorTarget = 0;
+  state.doorOpen = 0;
+  state.track = false;
+  await renderSceneMode();
+  gotoCam(state.mode === 'fleet' ? 'tactical' : 'hero');
+});
+document.querySelectorAll('[data-shade]').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('[data-shade]').forEach((x) => x.classList.remove('active'));
+  b.classList.add('active');
+  state.shade = b.dataset.shade;
+  stage.traverse((o) => { if (o.isMesh || o.isGroup) applyShade(o); });
+  stage.children.forEach((c) => applyShade(c));
+});
+document.querySelectorAll('[data-cam]').forEach((b) => b.onclick = () => gotoCam(b.dataset.cam));
+document.getElementById('sel-lod').onchange = async (e) => {
+  state.lod = Number(e.target.value);
+  if (state.mode !== 'ba') await renderSceneMode();
+};
+document.getElementById('btn-light-studio').onclick = () => setLighting('studio');
+document.getElementById('btn-light-space').onclick = () => setLighting('space');
+document.getElementById('btn-doors-open').onclick = () => { state.doorTarget = 1; };
+document.getElementById('btn-doors-close').onclick = () => { state.doorTarget = 0; };
+document.getElementById('btn-pods-out').onclick = () => { state.doorTarget = 1; state.podTarget = 1; };
+document.getElementById('btn-pods-in').onclick = () => { state.podTarget = 0; };
+document.getElementById('btn-pd-track').onclick = (e) => {
+  state.track = !state.track;
+  e.currentTarget.classList.toggle('active', state.track);
+  if (state.track) ensureTarget();
+};
+document.getElementById('btn-pd-burst').onclick = () => { ensureTarget(); fireBurst(); };
+document.getElementById('rng-throttle').oninput = (e) => {
+  state.throttle = Number(e.target.value);
+  document.getElementById('lbl-throttle').textContent = state.throttle.toFixed(2) + '×';
+};
+document.getElementById('btn-dock').onclick = (e) => { state.dock = !state.dock; e.currentTarget.classList.toggle('active', state.dock); };
+document.getElementById('btn-run').onclick = (e) => { state.run = !state.run; e.currentTarget.classList.toggle('active', state.run); };
+document.getElementById('btn-damage').onclick = (e) => { state.emergency = !state.emergency; e.currentTarget.classList.toggle('active', state.emergency); };
+document.getElementById('btn-power-fail').onclick = (e) => { state.powerFail = !state.powerFail; e.currentTarget.classList.toggle('active', state.powerFail); };
+document.getElementById('btn-mob-ctrl').onclick = (e) => {
+  const panel = document.getElementById('ctrl-panel');
+  panel.classList.toggle('collapsed');
+  e.currentTarget.classList.toggle('active', !panel.classList.contains('collapsed'));
+};
+document.getElementById('btn-ref').onclick = () => document.getElementById('ref-panel').classList.toggle('open');
+document.getElementById('btn-ref-close').onclick = () => document.getElementById('ref-panel').classList.remove('open');
+const REFS = { hero: './refs/hero.png', port: './refs/port.png', ba: './refs/before_after.png', art: './refs/confed_cargo2.webp' };
+document.querySelectorAll('.rbtn').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('.rbtn').forEach((x) => x.classList.remove('active'));
+  b.classList.add('active');
+  document.getElementById('ref-img').src = REFS[b.dataset.ref];
+});
+document.getElementById('btn-dl-html').onclick = () => {
+  const blob = new Blob([document.documentElement.outerHTML], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'confederation-cargo.html';
+  a.click();
+};
+
+let markupOn = false;
+const pins = [];
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const pinLayer = document.getElementById('pin-layer');
+const markupPanel = document.getElementById('markup-panel');
+document.getElementById('btn-markup').onclick = (e) => {
+  markupOn = !markupOn;
+  e.currentTarget.textContent = markupOn ? '+ Markup: ON' : '+ Markup: OFF';
+  e.currentTarget.classList.toggle('markup-on', markupOn);
+  renderer.domElement.classList.toggle('markup-cursor', markupOn);
+  document.getElementById('markup-banner').classList.toggle('show', markupOn);
+};
+document.getElementById('btn-pins').onclick = () => markupPanel.classList.toggle('open');
+document.getElementById('btn-pin-close').onclick = () => markupPanel.classList.remove('open');
+document.getElementById('btn-clear-pins').onclick = () => { pins.length = 0; renderPinList(); };
+document.getElementById('btn-copy-pins').onclick = () => {
+  const txt = 'CONFEDERATION CARGO — 3D MARKUP FEEDBACK:\n' + pins.map((p, i) => `${i + 1}. [${p.node} @ (${p.pos.x.toFixed(3)}, ${p.pos.y.toFixed(3)}, ${p.pos.z.toFixed(3)})]: ${p.note || '(note)'}`).join('\n');
+  const fb = document.getElementById('copy-fallback');
+  fb.value = txt;
+  fb.classList.add('show');
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+};
+function renderPinList() {
+  document.getElementById('pin-count').textContent = pins.length;
+  const list = document.getElementById('pin-list');
+  list.innerHTML = '';
+  pins.forEach((p, i) => {
+    const card = document.createElement('div');
+    card.className = 'pin-card';
+    card.innerHTML = `<div class="pin-head"><span>#${i + 1} ${p.node}</span><button data-del="${i}">×</button></div>`;
+    const inp = document.createElement('input');
+    inp.className = 'pin-note';
+    inp.value = p.note || '';
+    inp.placeholder = 'Enter feedback note…';
+    inp.oninput = () => { p.note = inp.value; };
+    card.appendChild(inp);
+    list.appendChild(card);
+    card.querySelector('[data-del]').onclick = () => { pins.splice(i, 1); renderPinList(); };
+  });
+}
+renderer.domElement.addEventListener('pointerdown', (ev) => {
+  if (!markupOn || ev.button !== 0) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObject(stage, true).filter((h) => h.object.isMesh && !h.object.userData.wireHelper);
+  if (hits.length) {
+    pins.push({ node: hits[0].object.name || 'HULL_STATIC', pos: hits[0].point.clone(), note: '' });
+    markupPanel.classList.add('open');
+    renderPinList();
+  }
+});
+
+function onResize() {
+  const w = wrap.clientWidth || 1280, h = wrap.clientHeight || 720;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+window.addEventListener('resize', onResize);
+
+const clock = new THREE.Clock();
+function animate() {
+  const dt = Math.min(0.05, clock.getDelta());
+  applyShipState(dt);
+  controls.update();
+  pinLayer.innerHTML = '';
+  pins.forEach((p, idx) => {
+    const sp = p.pos.clone().project(camera);
+    if (sp.z > 1) return;
+    const dot = document.createElement('div');
+    dot.className = 'pin-dot';
+    dot.textContent = idx + 1;
+    dot.style.left = ((sp.x * 0.5 + 0.5) * wrap.clientWidth) + 'px';
+    dot.style.top = ((-sp.y * 0.5 + 0.5) * wrap.clientHeight) + 'px';
+    pinLayer.appendChild(dot);
+  });
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+
+window.__CARGO_REVIEW__ = {
+  ready: () => loadingEl.style.display === 'none' && !!state.cargo,
+  setMode: async (m) => { const b = document.querySelector(`[data-mode="${m}"]`); if (b) await b.onclick(); },
+  setShade: (s) => { const b = document.querySelector(`[data-shade="${s}"]`); if (b) b.onclick(); },
+  setCam: (k) => gotoCam(k),
+  setLod: async (n) => { document.getElementById('sel-lod').value = String(n); state.lod = n; await renderSceneMode(); },
+  setLight: (m) => setLighting(m),
+  openDoors: () => { state.doorTarget = 1; state.doorOpen = 1; },
+  closeDoors: () => { state.doorTarget = 0; state.doorOpen = 0; },
+  unloadPods: () => { state.doorTarget = 1; state.doorOpen = 1; state.podTarget = 1; state.podOpen = 1; },
+  track: (on) => { state.track = !!on; if (state.track) ensureTarget(); },
+  burst: () => { ensureTarget(); fireBurst(); },
+  emergency: (on) => { state.emergency = !!on; },
+  powerFail: (on) => { state.powerFail = !!on; },
+  stats: () => statsEl.textContent,
+  mounts: () => state.mounts.length,
+  doors: () => state.doorNodes.length,
+};
+
+renderSceneMode().then(() => { gotoCam('hero'); requestAnimationFrame(animate); });
+</script>
+</body>
+</html>
